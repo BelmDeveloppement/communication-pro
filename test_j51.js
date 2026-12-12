@@ -102,3 +102,9 @@ ok(J.exactTool("1") && !J.exactTool("2") && J.exactTool("4"), "outil exact : JEU
   J.act(Gr, "s10", { t: "report", kind: "Autre", txt: "trop grosse", jeu: "5", qid: "q-big", img: "data:image/jpeg;base64," + new Array(50000).join("A") }, NOW); eq(Gr.reports[3].img, "", "image trop grosse refusée");
   for (var i = 0; i < 30; i++) J.act(Gr, "s10", { t: "report", kind: "Autre", txt: "n" + i, jeu: "5", qid: "m" + i, img: jpg }, NOW); eq(Gr.reports.filter(function (r) { return r.img; }).length, 25, "au plus 25 images conservées"); })();
 console.log(process.exitCode ? "ÉCHECS" : "logique tables/joueurs : " + n + " vérifications, tout passe");
+
+// avatars (règle 26) : conservé, validé, rattaché au joueur
+(function () { var G = J.newGame({}); var r = J.join(G, { sid: "av1", nom: "Zoé", table: "T1", av: "🦊" }, NOW); ok(r.ok && G.players.av1.av === "🦊", "avatar enregistré");
+  J.join(G, { sid: "av2", nom: "Max", table: "T1", av: "<script>" }, NOW); ok(G.players.av2.av === null, "avatar inconnu refusé");
+  J.join(G, { sid: "av3", nom: "zoé", table: "T1", av: "🐙" }, NOW); ok(G.players.av1.av === "🐙" && !G.players.av3, "reconnexion : même joueur, avatar mis à jour"); ok(J.AVATARS.length === 8, "8 avatars"); })();
+console.log("avatars : vérifications ajoutées");

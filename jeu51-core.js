@@ -1,8 +1,8 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Créé avec l'aide de Claude (Anthropic), relu par l'auteur.
-   Logique « tables et joueurs » du plateau « La route de l'état de l'art » (45 JEUX, 63 cases, un pion par table, points, jauges de maîtrise).
+   Logique « tables et joueurs » du plateau « La route de l'état de l'art » (45 Questions, 63 cases, un pion par table, points, jauges de maîtrise).
    Pur, sans DOM, testable sous Node. Le navigateur de l'enseignant fait autorité : les joueurs envoient leurs actions, il note et renvoie l'état.
-   Règles : 1 case = 1 JEU, toute la classe joue le JEU ouvert par l'enseignant : à l'ouverture, toutes les tables y placent leur pion (une table au milieu d'une carte la termine d'abord ; un JEU non joué est sauté, neutre). Après un JEU, le pion avance jusqu'au JEU suivant et y attend.
-   Points : 0 à 3 par JEU, pari ±1, effets en points, bonus « table solidaire » ; jauges de maîtrise par objectif (10 jetons) ; niveau Débutant / Confirmé / Expert (seuils cachés). */
+   Règles : 1 case = 1 Question, toute la classe joue la Question ouverte par l'enseignant : à l'ouverture, toutes les tables y placent leur pion (une table au milieu d'une carte la termine d'abord ; une Question non joué est sauté, neutre). Après une Question, le pion avance jusqu'à la Question suivante et y attend.
+   Points : 0 à 3 par Question, pari ±1, effets en points, bonus « table solidaire » ; jauges de maîtrise par objectif (10 jetons) ; niveau Débutant / Confirmé / Expert (seuils cachés). */
 (function (root) {
   "use strict";
   var PE = root.PEngine || (typeof require !== "undefined" ? require("./plateau-engine.js") : null);
@@ -10,6 +10,8 @@
   function setData(d) { D = d; }
   var COLORS = ["#3B6FD8", "#2E9E6B", "#D6479B", "#E4572E", "#E9A400"];
   var COLNAMES = ["bleu", "vert", "rose", "rouge", "orange"];
+  var AVATARS = [["🦊", "renard"], ["🐙", "pieuvre"], ["🦉", "hibou"], ["🐢", "tortue"], ["🦋", "papillon"], ["🐳", "baleine"], ["🦁", "lion"], ["🐝", "abeille"]];
+  function avOk(a) { for (var i = 0; i < AVATARS.length; i++) if (AVATARS[i][0] === a) return a; return null; }
   var MAXP = 5, MAXT = 5, OFFLINE_MS = 25000, CARD_MAX_MS = 90 * 60000, STUCK_MS = 20 * 60000, PEND_MS = 150000, DUEL_WAIT_MS = 45000, DUEL_PLAY_MS = 90000;
 
   function newGame(cfg) {
@@ -19,7 +21,7 @@
   function tid(n) { var k = parseInt(String(n).replace(/\D/g, ""), 10); return k >= 1 && k <= MAXT ? "T" + k : null; }
   function tableOf(G, t) { return G.tables[t] || (G.tables[t] = { id: t, players: [], round: 0, seen: {}, cur: null, last: null, pos: G.status === "play" ? startPos(G) : 0, bonus: 0, zs: {}, skip: {}, done: false }); }
   function online(p, now) { return p.sim || (now - p.last) < OFFLINE_MS; }
-  /* Frontière : la table joue le JEU de la case où se trouve son pion, à condition que l'enseignant l'ait ouvert (numéro de JEU <= JEU ouvert). */
+  /* Frontière : la table joue la Question de la case où se trouve son pion, à condition que l'enseignant l'ait ouvert (numéro de Question <= Question ouverte). */
   function lim(G) { return D.caps.max; }
   function caseOf(T) { return D.cases[T.pos] || null; }
   function jeuHere(T) { var c = caseOf(T); return c && c.type === "jeu" ? c.jeu : null; }
@@ -28,7 +30,7 @@
   /* Jauge de la table pour un objectif : 10 jetons = maîtrise complète (points obtenus / points possibles sur tout l'objectif). */
   function caseIx(k) { for (var i = 0; i < D.cases.length; i++) if (D.cases[i].type === "jeu" && String(D.cases[i].jeu) === String(k)) return i; return -1; }
   function startPos(G) { var i = caseIx(G.jeux[0]); return i > 0 ? i : 1; }
-  /* JEUX sautés (l'enseignant est passé à un autre JEU avant que la table ne les joue) : neutres, retirés du total possible. */
+  /* Questions sautés (l'enseignant est passé à un autre Question avant que la table ne les joue) : neutres, retirés du total possible. */
   function skN(sk, z) { var n = 0; Object.keys(sk || {}).forEach(function (j) { if (D.jeux[j] && D.jeux[j].zone === z) n++; }); return n; }
   function gaugeLvl(T, z, np) { var sum = (T.zs[z] || 0), den = 3 * Math.max(1, D.nz[z] - skN(T.skip, z)) * Math.max(1, np); return Math.max(0, Math.min(10, Math.round(10 * sum / den))); }
   function levelOf(pct) { return pct < 0.45 ? "Débutant" : pct < 0.75 ? "Confirmé" : "Expert"; }
@@ -46,13 +48,13 @@
     var t = tid(o.table); if (!t) return { ok: false, err: "Table inconnue : choisissez une table de 1 à " + MAXT + "." };
     var nom = String(o.nom || "").trim().slice(0, 18); if (!nom) return { ok: false, err: "Saisissez votre prénom." };
     var T = tableOf(G, t), p = G.players[o.sid];
-    if (p && p.table === t) { p.last = now; return { ok: true, player: p }; }
+    if (p && p.table === t) { p.last = now; if (!p.av && avOk(o.av)) p.av = o.av; return { ok: true, player: p }; }
     var same = T.players.map(function (s) { return G.players[s]; }).filter(function (q) { return q.nom.toLowerCase() === nom.toLowerCase(); })[0];
-    if (same) { same.last = now; return { ok: true, player: same, rebound: true }; }
+    if (same) { same.last = now; if (avOk(o.av)) same.av = o.av; return { ok: true, player: same, rebound: true }; }
     if (T.players.length >= MAXP) return { ok: false, err: "La table " + t + " est complète (" + MAXP + " joueurs)." };
     var used = T.players.map(function (s) { return G.players[s].ci; }), ci = 0; while (used.indexOf(ci) >= 0) ci++;
     p = { sid: o.sid, nom: nom, table: t, ci: ci, col: COLORS[ci], pos: T.pos, score: 0, zp: {}, zn: {}, done: T.done, last: now, joined: now, res: [], sim: !!o.sim, tools: {}, bets: 0, betsWon: 0, duelW: 0, duelL: 0, revN: 0, revOk: 0, trapN: 0, trapOk: 0, pend: null, notes: [], skip: JSON.parse(JSON.stringify(T.skip || {})), read: { common: false, jeux: {} } };
-    G.players[p.sid] = p; T.players.push(p.sid); return { ok: true, player: p };
+    p.av = avOk(o.av); G.players[p.sid] = p; T.players.push(p.sid); return { ok: true, player: p };
   }
   function settle(G) { Object.keys(G.tables).forEach(function (t) { var T = G.tables[t]; if (T.pos === 0 && G.status === "play") { if (!moveTable(G, T, G.jeux[0], 0)) { T.pos = 1; T.players.forEach(function (s) { G.players[s].pos = 1; }); } delete T.jumped; } }); }
   /* Une partie n'est pas chronométrée : elle dure jusqu'à ce que l'enseignant la termine, et peut être rouverte. */
@@ -94,7 +96,7 @@
   function counts(G, jeu) { var cs = D.jeux[jeu].cartes; return { base: cs.filter(function (c) { return !c.extra; }).length, extra: cs.filter(function (c) { return c.extra; }).length }; }
   function setExtra(G, on) { G.extra = !!on; }
   function setN2(G, on) { G.n2 = !!on; }
-  /* Place le pion d'une table sur la case du JEU k. Les JEU non joués entre les deux sont « sautés » : ni points, ni pénalité, ni effets de case. */
+  /* Place le pion d'une table sur la case de la Question k. Les Questions non jouées entre les deux sont « sautés » : ni points, ni pénalité, ni effets de case. */
   function moveTable(G, T, k, now) {
     var ix = caseIx(k); if (ix < 0 || T.done) return false; T.skip = T.skip || {}; T.played = T.played || {};
     var from = T.pos, act = T.players.map(function (s) { return G.players[s]; }).filter(function (p) { return !p.done; });
@@ -103,7 +105,7 @@
     T.pos = ix; act.forEach(function (p) { p.pos = ix; }); T.jumped = { jeu: String(k), to: ix, from: from, at: now }; delete T.jump;
     return true;
   }
-  /* L'enseignant (ou la diapositive du PowerPoint) ouvre le JEU k : toutes les tables y vont. Une table au milieu d'une carte la termine d'abord. */
+  /* L'enseignant (ou la diapositive du PowerPoint) ouvre la Question k : toutes les tables y vont. Une table au milieu d'une carte la termine d'abord. */
   function gotoJeu(G, k, now) {
     k = String(k); if (!D.jeux[k]) return G.jeux[0]; G.jeux = [k]; resetRead(G, k);
     Object.keys(G.tables).forEach(function (t) { var T = G.tables[t]; if (T.done || G.status === "lobby" && T.pos === 0) return; if (T.cur) T.jump = k; else moveTable(G, T, k, now || 0); });
@@ -111,7 +113,7 @@
   }
   function imgOk(v) { return typeof v === "string" && v.length <= 48000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v); }
   function setJeu(G, k, now) { return gotoJeu(G, k, now); }
-  /* Forcer le passage : les cartes en cours sont closes (les réponses non validées valent 0 point), puis toutes les tables rejoignent le JEU k. */
+  /* Forcer le passage : les cartes en cours sont closes (les réponses non validées valent 0 point), puis toutes les tables rejoignent la Question k. */
   function forceJeu(G, k, now) { k = gotoJeu(G, k, now); Object.keys(G.tables).forEach(function (t) { if (G.tables[t].cur) closeRound(G, t, now || 0); }); return k; }
   function nextJeu(G, dir, now) { var ks = Object.keys(D.jeux), i = ks.indexOf(G.jeux[0]), n = Math.max(0, Math.min(ks.length - 1, (i < 0 ? 0 : i) + (dir || 1))); return gotoJeu(G, ks[n], now); }
   /* Retire un joueur (il a quitté la partie, ou l'enseignant retire un doublon). Sans « force », seulement s'il n'a encore rien joué. */
@@ -163,7 +165,7 @@
     if (!pl.length) { var ps = D.pieges.cartes; return { jeu: "P", id: PE.shuffle(ps.map(function (c) { return c.id; }), seed)[0] }; }
     return { jeu: jeu, id: PE.shuffle(pl.map(function (c) { return c.id; }), seed)[0] };
   }
-  /* Outil rattaché exactement à ce JEU (sinon aucun) ; toolFor sert aux cases Outil : dernier outil rencontré. */
+  /* Outil rattaché exactement à cette Question (sinon aucun) ; toolFor sert aux cases Outil : dernier outil rencontré. */
   function exactTool(jeu) { return D.outils.filter(function (o) { return String(o.jeu) === String(jeu); })[0] || null; }
   function toolFor(jeu) { var n = parseInt(jeu, 10), best = null; D.outils.forEach(function (o) { if (parseInt(o.jeu, 10) <= n) best = o; }); return best || D.outils[0]; }
   function pt(G, p, delta) { p.score += delta; return delta; }
@@ -206,7 +208,7 @@
       p.res.push({ n: rd, jeu: cur.jeu, id: cur.id, pts: r.pts, ms: ms, answered: !!a, detail: det, txt: a && card.t === "saisie" ? ansText(card, a.ans).slice(0, 2400) : "" });
     });
     var solid = act.length > 0 && act.every(function (p) { return res[p.sid].pts >= 2; }); if (solid) T.bonus = (T.bonus || 0) + 1;
-    /* le pion traverse les cases une par une jusqu'au prochain JEU (ou l'arrivée) */
+    /* le pion traverse les cases une par une jusqu'au prochain Question (ou l'arrivée) */
     for (;;) {
       var cs = D.cases[to]; if (!cs) { to--; break; }
       path.push({ n: cs.n, type: cs.type });
@@ -289,11 +291,11 @@
     var x = G.arbit[i]; if (!x || x.done) return false; x.done = true; x.ok = !!ok; var au = G.players[x.aus];
     if (ok && au) { pt(G, au, -1); say(G, au, "Relecture : une saisie fausse a été confirmée (−1 point)", now); } return true;
   }
-  /* Correction d'un score de JEU par l'enseignant (met à jour points, jauge et classement). */
+  /* Correction d'un score de Question par l'enseignant (met à jour points, jauge et classement). */
   function fixJeu(G, sid, jeu, newPts, now) {
     var p = G.players[sid]; if (!p) return false; var r = p.res.filter(function (x) { return x.jeu === String(jeu); })[0]; if (!r) return false;
     newPts = Math.max(0, Math.min(3, newPts | 0)); var d = newPts - r.pts, z = zoneOf(r.jeu); if (!d) return true;
-    r.pts = newPts; r.fixed = true; p.score += d; p.zp[z] = (p.zp[z] || 0) + d; G.tables[p.table].zs[z] = (G.tables[p.table].zs[z] || 0) + d; say(G, p, "Score du JEU " + jeu + " corrigé par l'enseignant : " + newPts + "/3", now); return true;
+    r.pts = newPts; r.fixed = true; p.score += d; p.zp[z] = (p.zp[z] || 0) + d; G.tables[p.table].zs[z] = (G.tables[p.table].zs[z] || 0) + d; say(G, p, "Score de la Question " + jeu + " corrigé par l'enseignant : " + newPts + "/3", now); return true;
   }
   /* Sujets de l'état de l'art : un sujet par joueur, un joueur par sujet (premier arrivé, premier servi). G.sujets = { nom du sujet : sid } */
   function sujetList() { return (D && D.sujets) || []; }
@@ -397,7 +399,7 @@
     return v;
   }
   function nudge(G, sid, now) { G.nudge[sid] = now; }
-  /* fiche saisie plus tôt (par le joueur, sinon par un coéquipier) : sert à recopier la fiche de Toulmin du JEU 27 dans le JEU 28 */
+  /* fiche saisie plus tôt (par le joueur, sinon par un coéquipier) : sert à recopier la fiche de Toulmin de la Question 27 dans la Question 28 */
   /* Nuage de mots : chaque joueur propose jusqu'à 3 mots ; regroupement sans accents, casse ni pluriel simple */
   function wordKey(w) { var k = String(w).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").trim(); if (k.length > 3 && /s$/.test(k)) k = k.slice(0, -1); return k; }
   function cloud(G, q) {
@@ -405,7 +407,7 @@
     return Object.keys(g).map(function (k) { var f = g[k].forms, best = Object.keys(f).sort(function (a, b2) { return f[b2] - f[a] || a.length - b2.length; })[0]; return { w: best, n: g[k].n }; }).sort(function (a, b2) { return b2.n - a.n || (a.w < b2.w ? -1 : 1); });
   }
   function setWq(G, q) { G.wq = q ? String(q) : null; }
-  var PRIOR = { "9": [["7", "votre requête du JEU 7"]], "13": [["3", "votre question de décision du JEU 3"]], "16": [["9", "vos résultats du JEU 9"], ["10", "vos résultats du JEU 10"]], "27": [["3", "votre question du JEU 3"], ["16", "vos sources notées du JEU 16"]], "28": [["27", "votre fiche de Toulmin du JEU 27"]], "32": [["3", "vos critères du JEU 3"]], "35": [["16", "vos sources du JEU 16"]], "37": [["34", "votre plan du JEU 34"], ["32", "votre matrice du JEU 32"], ["16", "vos sources du JEU 16"]], "39": [["37", "votre grille du JEU 37"]] };
+  var PRIOR = { "9": [["7", "votre requête de la Question 7"]], "13": [["3", "votre question de décision de la Question 3"]], "16": [["9", "vos résultats de la Question 9"], ["10", "vos résultats de la Question 10"]], "27": [["3", "votre question de la Question 3"], ["16", "vos sources notées de la Question 16"]], "28": [["27", "votre fiche de Toulmin de la Question 27"]], "32": [["3", "vos critères de la Question 3"]], "35": [["16", "vos sources de la Question 16"]], "37": [["34", "votre plan de la Question 34"], ["32", "votre matrice de la Question 32"], ["16", "vos sources de la Question 16"]], "39": [["37", "votre grille de la Question 37"]] };
   function recOfAll(G, p) { var o = {}; Object.keys(PRIOR).forEach(function (k) { PRIOR[k].forEach(function (x) { if (!(x[0] in o)) o[x[0]] = ficheOf(G, p, x[0]); }); }); return o; }
   function ficheOf(G, p, jeu) {
     var own = (p.res || []).filter(function (r) { return String(r.jeu) === String(jeu) && r.txt; })[0]; if (own) return own.txt;
@@ -423,7 +425,7 @@
         cur: T.cur ? { jeu: T.cur.jeu, id: T.cur.id, at: T.cur.at, answered: Object.keys(T.cur.ans), mine: !!T.cur.ans[sid] } : null,
         last: T.last ? { round: T.last.round, jeu: T.last.jeu, id: T.last.id, res: T.last.res, zone: T.last.zone, gauge: T.last.gauge, bonus: T.last.bonus, from: T.last.from, to: T.last.to, path: T.last.path } : null } };
   }
-  var api = { setData: setData, COLORS: COLORS, COLNAMES: COLNAMES, MAXP: MAXP, MAXT: MAXT, newGame: newGame, tid: tid, join: join, start: start, stop: stop, running: running, canDraw: canDraw, draw: draw, pool: pool, counts: counts, setExtra: setExtra, setN2: setN2, nextJeu: nextJeu, setJeu: setJeu, forceJeu: forceJeu, gotoJeu: gotoJeu, moveTable: moveTable, leave: leave, caseIx: caseIx, answer: answer, closeRound: closeRound, tick: tick, pastille: pastille, stats: stats, snapshot: snapshot, crit: crit, cardOf: cardOf, online: online, tireur: tireur,
+  var api = { AVATARS: AVATARS, avOk: avOk, setData: setData, COLORS: COLORS, COLNAMES: COLNAMES, MAXP: MAXP, MAXT: MAXT, newGame: newGame, tid: tid, join: join, start: start, stop: stop, running: running, canDraw: canDraw, draw: draw, pool: pool, counts: counts, setExtra: setExtra, setN2: setN2, nextJeu: nextJeu, setJeu: setJeu, forceJeu: forceJeu, gotoJeu: gotoJeu, moveTable: moveTable, leave: leave, caseIx: caseIx, answer: answer, closeRound: closeRound, tick: tick, pastille: pastille, stats: stats, snapshot: snapshot, crit: crit, cardOf: cardOf, online: online, tireur: tireur,
     claimSujet: claimSujet, cloud: cloud, setWq: setWq, wordKey: wordKey, releaseSujet: releaseSujet, sujetOf: sujetOf, sujetsView: sujetsView, act: act, actBroken: actBroken, actRead: actRead, actHelp: actHelp, setTool: setTool, toolOff: toolOff, nudge: nudge, readyTable: readyTable, readState: readState, resetRead: resetRead, actOutil: actOutil, actPiege: actPiege, actDuel: actDuel, actRel: actRel, ansText: ansText, soloCard: soloCard, toolFor: toolFor, exactTool: exactTool, reopen: reopen, lim: lim, arbitrate: arbitrate, fixJeu: fixJeu, gaugeLvl: gaugeLvl, tableScore: tableScore, mastery: mastery, masteryAll: masteryAll, masteryTable: masteryTable, playable: playable, jeuHere: jeuHere, levelOf: levelOf };
   if (typeof module !== "undefined") module.exports = api; else root.J51Core = api;
 })(typeof window !== "undefined" ? window : this);

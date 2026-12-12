@@ -1006,7 +1006,7 @@ window.DATA = {
   },
   "F6": {
    "id": "F6",
-   "titre": "Flash · Quel biais ? (téléphone)",
+   "titre": "Questions : Quel biais ? (téléphone)",
    "mode": "Individuel, PC ou téléphone",
    "duree": 5,
    "chap": "Carnet · chapitre 5",
@@ -2480,7 +2480,7 @@ window.DATA = {
   },
   "F1": {
    "id": "F1",
-   "titre": "Flash · Vrai ou faux sur la communication (téléphone)",
+   "titre": "Questions : Vrai ou faux sur la communication (téléphone)",
    "mode": "Solo puis voisin",
    "duree": 5,
    "chap": "Carnet · chapitre 2",
@@ -3163,7 +3163,7 @@ window.DATA = {
   },
   "AF2": {
    "id": "AF2",
-   "titre": "Flash · Questions ouvertes, fermées ou biaisées ?",
+   "titre": "Questions : ouvertes, fermées ou biaisées ?",
    "mode": "Binôme",
    "duree": 5,
    "chap": "Carnet · chapitre 2",
@@ -3220,7 +3220,7 @@ window.DATA = {
   },
   "AF3": {
    "id": "AF3",
-   "titre": "Flash · Fait observable ou jugement ?",
+   "titre": "Questions : Fait observable ou jugement ?",
    "mode": "Solo puis voisin",
    "duree": 4,
    "chap": "Carnet · chapitre 3",
@@ -3924,7 +3924,7 @@ window.DATA = {
   },
   "AF5": {
    "id": "AF5",
-   "titre": "Flash · Messagerie instantanée : vrai ou faux ?",
+   "titre": "Questions : Messagerie instantanée : vrai ou faux ?",
    "mode": "Solo puis voisin",
    "duree": 3,
    "chap": "Carnet · chapitre 4",
@@ -4113,7 +4113,7 @@ window.DATA = {
   },
   "AF7": {
    "id": "AF7",
-   "titre": "Flash · Combien coûte une réunion ?",
+   "titre": "Questions : Combien coûte une réunion ?",
    "mode": "Binôme",
    "duree": 4,
    "chap": "Carnet · chapitre 7",
@@ -7194,6 +7194,6 @@ window.DATA = {
   "EX28": "EX28",
   "EX2": "EX29",
   "EX3": "EX30",
-  "EXJ14": "JEU 14"
+  "EXJ14": "Question 14"
  }
 };
