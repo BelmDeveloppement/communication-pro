@@ -154,7 +154,7 @@
     function fk() { return me.code + me.sid + ":" + gidCur; }
     function loadFlags() { var r = LSget("j-roll") || {}, a = LSget("j-ack") || {}; rolled = r[fk()] != null ? r[fk()] : -1; ack = a[fk()] || 0; }
     function saveFlags() { var r = {}, a = {}; r[fk()] = rolled; a[fk()] = ack; LSset("j-roll", r); LSset("j-ack", a); }
-    function send(m) { m.sid = me.sid; if (net) net.send(m); }
+    function send(m) { if (me.preview) return; m.sid = me.sid; if (net) net.send(m); }
     var tfp = window.TFUI.player({ h: h, LSget: LSget, LSset: LSset, send: send, me: me });
     function hello() { send({ t: "join", nom: me.nom, table: me.table, av: me.av || null }); }
     function onmsg(m) {
@@ -742,7 +742,8 @@
       sideEl.innerHTML = "";
       sideEl.appendChild(h("div", { class: "jx-qr" }, h("img", { src: "qr-j.svg", alt: "QR de connexion" }), h("div", {}, h("b", {}, "Connexion perdue ? Scannez à nouveau"), h("small", {}, "même prénom, même table · code " + G.code), joinLink())));
       var LV = { "Débutant": "#E4572E", "Confirmé": "#E9A400", "Expert": "#2E9E6B" };
-      sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement des tables"), h("table", {}, S.tables.slice().sort(function (a, b) { return b.tscore - a.tscore || b.pos - a.pos; }).map(function (x, i) { return h("tr", {}, h("td", {}, "#" + (i + 1)), h("td", {}, h("b", {}, x.id)), h("td", {}, x.tscore + " pt"), h("td", {}, "case " + x.pos), h("td", {}, barsEl(x.gauges))); })),
+      var rkT = S.tables.slice().sort(function (a, b) { return b.tscore - a.tscore || b.pos - a.pos; }), mxT = Math.max.apply(null, [1].concat(rkT.map(function (x) { return x.tscore; })));
+      sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement des tables"), rkT.map(function (x, i) { return h("div", { style: "display:flex;align-items:center;gap:8px;margin:6px 0" }, h("b", { style: "width:36px" }, "#" + (i + 1)), h("span", { style: "width:34px" }, h("b", {}, x.id)), h("div", { style: "flex:1;height:18px;background:#E6ECF5;border:1px solid #8A93A8;border-radius:9px;overflow:hidden" }, h("div", { style: "height:100%;width:" + Math.round(100 * x.tscore / mxT) + "%;background:#56B4E9" })), h("span", { style: "min-width:90px;text-align:right" }, x.tscore + " pt · case " + x.pos)); }),
         h("p", { class: "meta" }, "Jauges sur 10 par objectif · duels : " + Math.round(S.duels / 2) + " · pièges évités : " + S.trapOk + "/" + S.traps)));
       if (view === "prof") {
         sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement individuel (enseignant)"), h("table", {}, S.players.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 12).map(function (p, i) { return h("tr", {}, h("td", {}, "#" + (i + 1)), h("td", {}, h("span", { class: "jx-dot", style: "background:" + p.col }), " " + p.nom + " (" + p.table + ")"), h("td", {}, p.score + " pt")); }))));
@@ -966,7 +967,9 @@
     net = hostNet(code, onmsg, function () {}, true);
     var flush = setInterval(function () { if (dead) return; C.tick(G, now()); if (dirty) { push(); dirty = false; } else if (Math.floor(now() / 1000) % 5 === 0) push(); }, 1000);
     onLeave(function () { dead = true; clearInterval(flush); if (net) net.close(); });
-    var me = { sid: rid(), nom: "Enseignant", table: "T1", code: code, local: true };
+    var me = { sid: rid(), nom: "Enseignant", table: "T1", code: code, local: true, preview: true };
+    C.join(G, { sid: me.sid, nom: "Aperçu joueur", table: "T1" }, now());
+    var flushP = setInterval(function () { if (G.players[me.sid]) G.players[me.sid].last = now(); }, 2000); onLeave(function () { clearInterval(flushP); });
     MK = "j-me-simu"; play(me);
     var sel = h("select", { style: "max-width:360px" }, Object.keys(D.jeux).sort(function (a, b) { return a - b; }).map(function (k) { var o = h("option", { value: k }, k + " · " + D.jeux[k].titre); if (k === k0) o.selected = true; return o; }));
     var cor = h("div", {}), shown = false;
