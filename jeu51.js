@@ -246,13 +246,22 @@
       box.appendChild(h("p", { class: "meta" }, "Aide : rappel des règles et de la méthode. Elle ne donne jamais les résultats."));
       box.appendChild(sel); box.appendChild(content); box.appendChild(h("button", { class: "sec", onclick: function () { ov.remove(); } }, "Fermer")); ov.appendChild(box); document.body.appendChild(ov);
     }
+    /* Rappel (règle 21) : énoncé utile de la Question en cours, choisi page par page (D.enonces) */
+    function rappelModal() {
+      var k = snap && snap.here ? String(snap.here) : null, ov = h("div", { style: "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;overflow:auto;padding:12px" }), box = h("div", { class: "card", style: "max-width:640px;margin:0 auto" });
+      var e = k ? enonceEl(k) : null;
+      box.appendChild(h("h2", {}, k ? "Rappel · Question " + k : "Rappel"));
+      box.appendChild(e || h("p", { class: "meta" }, k ? "Pas d'énoncé à rappeler pour cette page." : "Aucune Question n'est ouverte sur le plateau."));
+      box.appendChild(h("button", { class: "sec", onclick: function () { ov.remove(); } }, "Fermer")); ov.appendChild(box); document.body.appendChild(ov);
+    }
     function aideBar() {
       var cur = function () { return snap && snap.here ? String(snap.here) : null; };
       return h("div", { style: "position:sticky;top:0;z-index:40;background:#1F2A5C;color:#fff;padding:6px 10px;border-radius:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px" },
         h("b", {}, "Aide"),
         h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal("common"); } }, "Règles"),
         h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal(cur()); } }, "Question en cours"),
-        h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal(cur() || "common"); } }, "Toutes les Questions"));
+        h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal(cur() || "common"); } }, "Toutes les Questions"),
+        h("button", { class: "sec", style: "margin:0", title: "Rappel de l'énoncé de la page en cours", onclick: function () { rappelModal(); } }, "Rappel"));
     }
     function chips(T) { return h("div", {}, T.players.map(function (p) { return pastille(p.st, p.nom, p.col); })); }
     /* ----- lecture obligatoire ----- */
@@ -725,7 +734,7 @@
           (byPos[p.pos] = byPos[p.pos] || []).push(el); el.style.left = "calc(" + (p.pos / 62) + " * (100% - 32px) + 2px)"; });
         Object.keys(byPos).forEach(function (k) { byPos[k].forEach(function (el, i) { el.style.top = (3 + i * 4) + "px"; el.style.marginLeft = (i * 7) + "px"; }); });
         var mx = Math.max.apply(null, [1].concat(T.players.map(function (s) { return G.players[s].score; })));
-        R.chips.innerHTML = ""; T.players.forEach(function (s) { var p = G.players[s], sp = S.players.filter(function (y) { return y.sid === s; })[0]; var c = pastille(sp.st, p.nom, p.col);
+        R.chips.innerHTML = ""; T.players.forEach(function (s) { var p = G.players[s], sp = S.players.filter(function (y) { return y.sid === s; })[0]; var c = pastille(sp.st, (p.av ? p.av + " " : "") + p.nom, p.col);
           c.appendChild(h("span", { class: "jx-gauge" }, h("u", { style: "width:" + Math.round(p.score / mx * 100) + "%;background:" + p.col }))); if (!sp.online) c.className += " off"; if (sp.rd !== "ok" && G.status !== "lobby") c.appendChild(h("small", { style: "color:#B36B00;font-weight:700" }, " 📖 lit " + (sp.rd === "common" ? "(règles)" : "(fiche)"))); else if (G.status !== "lobby") c.appendChild(h("small", { style: "color:#1b6b45" }, " ✓ a lu")); R.chips.appendChild(c); });
         if (view === "prof" && T.cur) R.chips.appendChild(h("button", { class: "sec jx-mini", onclick: function () { C.closeRound(G, id, now()); dirty = true; refresh(); } }, "Clôturer la question (" + x.answered + "/" + T.players.length + ")"));
       });
