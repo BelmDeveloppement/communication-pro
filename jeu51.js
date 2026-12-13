@@ -109,7 +109,7 @@
 
   /* ---------- Page joueur ---------- */
   var MK0 = "j-me", MK = MK0;
-  var PRIOR_UI = { "9": [["7", "votre requête du JEU 7"]], "13": [["3", "votre question de décision du JEU 3"]], "16": [["9", "vos résultats du JEU 9"], ["10", "vos résultats du JEU 10"]], "27": [["3", "votre question du JEU 3"], ["16", "vos sources notées du JEU 16"]], "28": [["27", "votre fiche de Toulmin du JEU 27"]], "32": [["3", "vos critères du JEU 3"]], "35": [["16", "vos sources du JEU 16"]], "37": [["34", "votre plan du JEU 34"], ["32", "votre matrice du JEU 32"], ["16", "vos sources du JEU 16"]], "39": [["37", "votre grille du JEU 37"]] };
+  var PRIOR_UI = { "9": [["7", "votre requête de la Question 7"]], "13": [["3", "votre question de décision de la Question 3"]], "16": [["9", "vos résultats de la Question 9"], ["10", "vos résultats de la Question 10"]], "27": [["3", "votre question de la Question 3"], ["16", "vos sources notées de la Question 16"]], "28": [["27", "votre fiche de Toulmin de la Question 27"]], "32": [["3", "vos critères de la Question 3"]], "35": [["16", "vos sources de la Question 16"]], "37": [["34", "votre plan de la Question 34"], ["32", "votre matrice de la Question 32"], ["16", "vos sources de la Question 16"]], "39": [["37", "votre grille de la Question 37"]] };
   var JOIN_URL = "https://belmdeveloppement.github.io/communication-pro/#/j";
   function joinLink() {
     var cp = h("button", { class: "sec", type: "button", style: "margin-left:6px;padding:2px 8px", onclick: function () { try { navigator.clipboard.writeText(JOIN_URL); cp.textContent = "Copié"; setTimeout(function () { cp.textContent = "Copier"; }, 1500); } catch (e) { cp.textContent = "Sélectionnez le lien"; } } }, "Copier");
@@ -130,14 +130,17 @@
   function joinPage() {
     var p = q(); MK = MK0 + (p.k || ""); var me = LSget(MK);
     if (me && me.sid && (!p.c || me.code === p.c.toUpperCase()) && (!p.t || String(p.t) === String(me.table).replace(/\D/g, ""))) return play(me);
-    var code = h("input", { value: (p.c || CODE).toUpperCase(), maxlength: 8, style: "text-transform:uppercase;max-width:200px" }), nom = h("input", { placeholder: "Votre prénom", maxlength: 18, autocomplete: "given-name" });
+    var memo = LSget("j-pseudo") || {}, av = C.avOk(memo.av) || null, avBox = h("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin:6px 0" });
+    function drawAv() { avBox.innerHTML = ""; C.AVATARS.forEach(function (a) { var on = av === a[0]; avBox.appendChild(h("button", { class: "sec", title: a[1], "aria-label": a[1], style: "font-size:26px;padding:4px 10px;border:3px solid " + (on ? "#1F2A5C" : "#8A93A8") + ";background:" + (on ? "#56B4E9" : "#fff") + ";color:#0b1d33", onclick: function () { av = a[0]; drawAv(); } }, (on ? "● " : "") + a[0])); }); }
+    drawAv();
+    var code = h("input", { value: (p.c || CODE).toUpperCase(), maxlength: 8, style: "text-transform:uppercase;max-width:200px" }), nom = h("input", { placeholder: "Votre prénom", maxlength: 18, autocomplete: "given-name", value: memo.nom || "" });
     var sel = h("select", {}, [1, 2, 3, 4, 5].map(function (n) { return h("option", { value: String(n) }, "Table " + n); })); if (p.t) sel.value = String(parseInt(p.t, 10) || 1);
     var msg = h("p", { class: "warn", style: "display:none" });
     mount(h("h1", {}, "5 · La route de l'état de l'art"), h("div", { class: "card" }, h("h2", {}, "Rejoindre la partie"),
-      h("p", {}, "Votre prénom :"), nom, h("p", {}, "Votre table (numéro écrit sur le plateau) :"), sel, h("p", {}, "Code de partie :"), code,
+      h("p", {}, "Votre prénom :"), nom, h("p", {}, "Votre avatar (il apparaîtra dans les classements) :"), avBox, h("p", {}, "Votre table (numéro écrit sur le plateau) :"), sel, h("p", {}, "Code de partie :"), code,
       h("button", { class: "ok", onclick: function () {
         if (!nom.value.trim()) { msg.style.display = "block"; msg.textContent = "Saisissez votre prénom."; return; }
-        play({ sid: rid(), nom: nom.value.trim(), table: "T" + sel.value, code: code.value.trim().toUpperCase() || CODE });
+        LSset("j-pseudo", { nom: nom.value.trim(), av: av }); play({ sid: rid(), nom: nom.value.trim(), table: "T" + sel.value, code: code.value.trim().toUpperCase() || CODE, av: av });
       } }, "Rejoindre"), msg), h("p", { class: "meta" }, "Un joueur = un étudiant, sur son téléphone ou son ordinateur. Cinq joueurs au maximum par table."));
   }
   function play(me) {
@@ -151,10 +154,13 @@
     function fk() { return me.code + me.sid + ":" + gidCur; }
     function loadFlags() { var r = LSget("j-roll") || {}, a = LSget("j-ack") || {}; rolled = r[fk()] != null ? r[fk()] : -1; ack = a[fk()] || 0; }
     function saveFlags() { var r = {}, a = {}; r[fk()] = rolled; a[fk()] = ack; LSset("j-roll", r); LSset("j-ack", a); }
-    function send(m) { m.sid = me.sid; if (net) net.send(m); }
-    function hello() { send({ t: "join", nom: me.nom, table: me.table }); }
+    function send(m) { if (me.preview) return; m.sid = me.sid; if (net) net.send(m); }
+    var tfp = window.TFUI.player({ h: h, LSget: LSget, LSset: LSset, send: send, me: me });
+    function hello() { send({ t: "join", nom: me.nom, table: me.table, av: me.av || null }); }
     function onmsg(m) {
       if (m.t === "err") { try { localStorage.removeItem(MK); } catch (e) {} mount(h("h1", {}, "Rejoindre la partie"), h("div", { class: "warn" }, m.msg), h("p", {}, h("a", { href: "#/j" }, "← Réessayer"))); stopAll(); return; }
+      if (m.t === "newgame") { try { LSset("j-pseudo", { nom: me.nom, av: me.av || (LSget("j-pseudo") || {}).av || null }); localStorage.removeItem(MK); ["j-pa", "j-roll", "j-ack", "j-repq"].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).filter(function (k) { return /^tf-p-/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} stopAll(); return joinPage(); }
+      if (tfp.onmsg(m)) return;
       if (m.t !== "snap") return;
       try { var rq = LSget("j-repq") || []; if (rq.length) { LSset("j-repq", []); rq.forEach(function (x) { send(x); }); } } catch (e) {}
       if (gidCur && m.gid !== gidCur && Date.now() - snapAt < 9000) { rejAt = Date.now(); return; } /* une autre tour répond : on reste sur la partie en cours */
@@ -193,7 +199,7 @@
         });
       }
       box.appendChild(h("h2", {}, "Choisir mon sujet"));
-      box.appendChild(h("p", { class: "meta" }, "Un seul sujet par personne ; un sujet ne peut être pris que par une seule personne (le premier qui appuie est servi). Vous le retrouverez dans tous les JEUX qui suivent. Vous ne pourrez pas en changer sans l'enseignant."));
+      box.appendChild(h("p", { class: "meta" }, "Un seul sujet par personne ; un sujet ne peut être pris que par une seule personne (le premier qui appuie est servi). Vous le retrouverez dans toutes les Questions qui suivent. Vous ne pourrez pas en changer sans l'enseignant."));
       box.appendChild(list); box.appendChild(h("button", { class: "sec", onclick: function () { clearInterval(iv); ov.remove(); } }, "Fermer")); ov.appendChild(box); document.body.appendChild(ov); draw();
       var last = ""; var iv = setInterval(function () { var sg = JSON.stringify([snap.me.sujet, snap.sujets, snap.me.sujetRes]); if (sg !== last) { last = sg; draw(); } }, 400); onLeave(function () { clearInterval(iv); try { ov.remove(); } catch (e) {} });
     }
@@ -208,6 +214,7 @@
       var m = snap.me, ci = m.ci;
       head.innerHTML = ""; head.appendChild(h("div", { class: "card" }, h("span", { class: "jx-dot", style: "background:" + m.col }), h("b", {}, " " + m.nom), "  ·  " + C.COLNAMES[ci] + "  ·  table " + m.table.slice(1),
         h("div", { class: "big" }, "Pion de la table sur la case " + snap.tpos + " / 62  ·  " + m.score + " point" + (m.score > 1 ? "s" : "")), sujetLine(), info), dualEl); dualShow();
+      if (tfp.takes(snap.tf)) { key = "tf"; hold = null; board.innerHTML = ""; return tfp.mount(body, snap); }
       drawWords(); board.innerHTML = ""; board.appendChild(PL.boardSvg(pawns())); if (snap.gauges) board.appendChild(barsEl(snap.gauges, "Maîtrise de votre table (5 objectifs, 10 crans)"));
       var T = snap.table, k, pe = snap.me.pend, last = T.last && T.last.res[m.sid] && T.last.round >= ack ? T.last : null;
       if (pa && (!T.cur || T.cur.mine || pa.card !== cardId(T))) { pa = null; paSave(); }
@@ -228,10 +235,10 @@
       if (k.indexOf("wait:") === 0) return body.appendChild(h("div", { class: "card" }, h("h2", {}, "Réponse envoyée"), h("p", {}, "En attente des autres joueurs de la table…"), chips(T)));
       drawIdle(T);
     }
-    /* ----- bandeau fixe d'aide : informations essentielles de chaque JEU, jamais les résultats ----- */
+    /* ----- bandeau fixe d'aide : informations essentielles de chaque Question, jamais les résultats ----- */
     function aideModal(k) {
       var ov = h("div", { style: "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;overflow:auto;padding:12px" }), box = h("div", { class: "card", style: "max-width:600px;margin:0 auto" });
-      var sel = h("select", { "aria-label": "Choisir un JEU" }, [h("option", { value: "common" }, "Règles du plateau")].concat(Object.keys(D.jeux).sort(function (a, b) { return a - b; }).map(function (n) { return h("option", { value: n }, "JEU " + n + " · " + D.jeux[n].titre.slice(0, 40)); })));
+      var sel = h("select", { "aria-label": "Choisir une Question" }, [h("option", { value: "common" }, "Règles du plateau")].concat(Object.keys(D.jeux).sort(function (a, b) { return a - b; }).map(function (n) { return h("option", { value: n }, "Question " + n + " · " + D.jeux[n].titre.slice(0, 40)); })));
       var content = h("div", {});
       function show(v) { content.innerHTML = ""; if (v === "common") content.appendChild(h("div", {}, h("h2", {}, D.lecture.commun.titre), docEl(D.lecture.commun))); else content.appendChild(ficheEl(v)); }
       sel.value = k || "common"; sel.onchange = function () { show(sel.value); show2 = sel.value; };
@@ -239,13 +246,22 @@
       box.appendChild(h("p", { class: "meta" }, "Aide : rappel des règles et de la méthode. Elle ne donne jamais les résultats."));
       box.appendChild(sel); box.appendChild(content); box.appendChild(h("button", { class: "sec", onclick: function () { ov.remove(); } }, "Fermer")); ov.appendChild(box); document.body.appendChild(ov);
     }
+    /* Rappel (règle 21) : énoncé utile de la Question en cours, choisi page par page (D.enonces) */
+    function rappelModal() {
+      var k = snap && snap.here ? String(snap.here) : null, ov = h("div", { style: "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;overflow:auto;padding:12px" }), box = h("div", { class: "card", style: "max-width:640px;margin:0 auto" });
+      var e = k ? enonceEl(k) : null;
+      box.appendChild(h("h2", {}, k ? "Rappel · Question " + k : "Rappel"));
+      box.appendChild(e || h("p", { class: "meta" }, k ? "Pas d'énoncé à rappeler pour cette page." : "Aucune Question n'est ouverte sur le plateau."));
+      box.appendChild(h("button", { class: "sec", onclick: function () { ov.remove(); } }, "Fermer")); ov.appendChild(box); document.body.appendChild(ov);
+    }
     function aideBar() {
       var cur = function () { return snap && snap.here ? String(snap.here) : null; };
       return h("div", { style: "position:sticky;top:0;z-index:40;background:#1F2A5C;color:#fff;padding:6px 10px;border-radius:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px" },
         h("b", {}, "Aide"),
         h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal("common"); } }, "Règles"),
-        h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal(cur()); } }, "JEU en cours"),
-        h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal(cur() || "common"); } }, "Tous les JEUX"));
+        h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal(cur()); } }, "Question en cours"),
+        h("button", { class: "sec", style: "margin:0", onclick: function () { aideModal(cur() || "common"); } }, "Toutes les Questions"),
+        h("button", { class: "sec", style: "margin:0", title: "Rappel de l'énoncé de la page en cours", onclick: function () { rappelModal(); } }, "Rappel"));
     }
     function chips(T) { return h("div", {}, T.players.map(function (p) { return pastille(p.st, p.nom, p.col); })); }
     /* ----- lecture obligatoire ----- */
@@ -255,16 +271,16 @@
       return h("div", { class: "card", style: "background:#EEF7F7" }, h("h3", {}, "Outil à découvrir : " + to.nom), h("p", {}, h("b", {}, "À quoi il sert : "), a.rappel), h("p", {}, h("b", {}, "Tâche : "), to.tache),
         h("ol", {}, a.etapes.map(function (e) { return h("li", {}, e); })), h("p", {}, h("b", {}, "Réussite : "), a.reussite), h("p", {}, h("b", {}, "Si l'outil est inaccessible : "), "appuyez sur « Cet outil ne marche pas » : vous passez votre tour sans pénalité. " + a.secours));
     }
-    /* Énoncé du JEU repris du support projeté (but, mise en situation, à faire, en clair). */
+    /* Énoncé de la Question repris du support projeté (but, mise en situation, à faire, en clair). */
     function enonceEl(k) {
       var e = (D.enonces || {})[k]; if (!e) return null; var box = h("div", { class: "card", style: "background:#F4F7FF;border-left:6px solid #3B6FD8" });
       function para(t) { return String(t).split("\n").map(function (l) { return h("p", { style: "margin:4px 0" }, l); }); }
       if (/sujet/i.test(JSON.stringify(e))) { var sj = sujetTxt(); box.appendChild(sj ? h("p", { style: "margin:0 0 6px;background:#E4F6EC;padding:4px 8px;border-radius:6px" }, h("b", {}, "Votre sujet : "), sj.nom, sj.q ? " · " + sj.q : "") : h("p", { class: "warn", style: "margin:0 0 6px" }, "Choisissez d'abord votre sujet (bouton « Choisir mon sujet » en haut de l'écran).")); }
       if (e.clair) box.appendChild(h("p", { class: "big", style: "margin:0 0 6px" }, h("b", {}, "En clair, vous : "), e.clair));
       if (e.rend) box.appendChild(h("p", {}, h("b", {}, "Vous rendez : "), e.rend));
-      if (e.but) box.appendChild(h("p", {}, h("b", {}, "But du JEU : "), e.but));
+      if (e.but) box.appendChild(h("p", {}, h("b", {}, "But de la Question : "), e.but));
       var zz = D.jeux[k] && D.zones[D.jeux[k].zone]; if (zz) box.appendChild(h("p", { class: "meta", style: "margin:2px 0 6px" }, "Lien avec le syllabus ECUE-S7-1-2 : " + zz.syl + "."));
-      (PRIOR_UI[k] || []).forEach(function (x) { var txt = snap && snap.me.rec && snap.me.rec[x[0]]; box.appendChild(h("div", { style: "background:#FFF8E1;border-left:4px solid #E9A400;padding:4px 8px;margin:6px 0" }, h("b", {}, "Rappel : " + x[1] + " (copie, à recopier ou coller) : "), txt ? h("div", {}, h("div", { style: "white-space:pre-wrap" }, txt), h("button", { class: "sec", type: "button", style: "padding:2px 8px;margin-top:4px", onclick: function (ev) { var b = ev.target; try { navigator.clipboard.writeText(txt); b.textContent = "Copié"; setTimeout(function () { b.textContent = "Copier"; }, 1500); } catch (e) { b.textContent = "Sélectionnez le texte"; } } }, "Copier")) : h("span", { class: "meta" }, "Aucune production trouvée pour votre équipe : reprenez-la dans votre carnet ou jouez d'abord le JEU " + x[0] + "."))); });
+      (PRIOR_UI[k] || []).forEach(function (x) { var txt = snap && snap.me.rec && snap.me.rec[x[0]]; box.appendChild(h("div", { style: "background:#FFF8E1;border-left:4px solid #E9A400;padding:4px 8px;margin:6px 0" }, h("b", {}, "Rappel : " + x[1] + " (copie, à recopier ou coller) : "), txt ? h("div", {}, h("div", { style: "white-space:pre-wrap" }, txt), h("button", { class: "sec", type: "button", style: "padding:2px 8px;margin-top:4px", onclick: function (ev) { var b = ev.target; try { navigator.clipboard.writeText(txt); b.textContent = "Copié"; setTimeout(function () { b.textContent = "Copier"; }, 1500); } catch (e) { b.textContent = "Sélectionnez le texte"; } } }, "Copier")) : h("span", { class: "meta" }, "Aucune production trouvée pour votre équipe : reprenez-la dans votre carnet ou jouez d'abord la Question " + x[0] + "."))); });
       if (e.consigne) { box.appendChild(h("p", { style: "margin-bottom:0" }, h("b", {}, "Consigne"))); para(e.consigne).forEach(function (x) { box.appendChild(x); }); }
       if (e.situation) { box.appendChild(h("p", { style: "margin-bottom:0" }, h("b", {}, "Mise en situation"))); para(e.situation).forEach(function (x) { box.appendChild(x); }); }
       if (e.afaire && e.afaire.length) { box.appendChild(h("p", { style: "margin-bottom:0" }, h("b", {}, "À faire"))); box.appendChild(h("ol", {}, e.afaire.map(function (l) { return h("li", {}, l); }))); }
@@ -279,7 +295,7 @@
     }
     function ficheEl(k) {
       var f = D.lecture.fiches[k], j = D.jeux[k], to = C.exactTool(k), e = (D.enonces || {})[k];
-      return h("div", {}, h("h2", {}, "JEU " + k + " · " + j.titre), enonceEl(k) || h("p", {}, h("b", {}, "Objectif : "), f.obj), h("p", {}, h("b", {}, "Règle : "), f.regle), critEl(k) || h("p", {}, h("b", {}, "Cartes et points : "), f.carte),
+      return h("div", {}, h("h2", {}, "Question " + k + " · " + j.titre), enonceEl(k) || h("p", {}, h("b", {}, "Objectif : "), f.obj), h("p", {}, h("b", {}, "Règle : "), f.regle), critEl(k) || h("p", {}, h("b", {}, "Cartes et points : "), f.carte),
         h("p", {}, f.ex[2]), to ? toolBlock(to) : null);
     }
     function drawRead() {
@@ -297,7 +313,7 @@
     }
     function jumpNote() {
       var ju = snap.table.jumped; if (!ju || ju.to !== snap.tpos || !ju.at || snap.now - ju.at > 600000 || snap.status !== "play") return;
-      body.appendChild(h("div", { class: "warn big" }, "L'enseignant est passé au JEU " + ju.jeu + ". Placez le pion de la table sur la case " + ju.to + "."));
+      body.appendChild(h("div", { class: "warn big" }, "L'enseignant est passé à la Question " + ju.jeu + ". Placez le pion de la table sur la case " + ju.to + "."));
     }
     /* ----- aide outil ----- */
     function helpModal(to, lvl0) {
@@ -325,10 +341,10 @@
       if (nt) body.appendChild(h("div", { class: "card", style: "border-left:6px solid #0F8B8D" }, h("b", {}, "Dernier événement : "), nt));
       jumpNote();
       if (!j) return body.appendChild(h("div", { class: "card" }, h("h2", {}, "Rien à jouer pour l'instant"), h("p", {}, "Votre pion est sur la case " + snap.tpos + ".")));
-      if (snap.wait) return body.appendChild(h("div", { class: "card", style: "border-left:6px solid #1F2A5C" }, h("h2", {}, "Case " + snap.tpos + " · JEU " + hj + " · " + j.titre), h("p", { class: "big" }, "Attendez le signal de l'enseignant : ce JEU n'est pas encore ouvert."), h("p", {}, "L'enseignant est sur le JEU " + (snap.jeux && snap.jeux[0] ? snap.jeux[0] : "…") + ". Votre table est en avance : ne cherchez pas à passer au suivant, l'écran se débloquera tout seul à l'ouverture. En attendant, relisez le concept du JEU précédent.")));
-      body.appendChild(h("div", { class: "card" }, h("h2", {}, "Case " + snap.tpos + " · JEU " + hj + " · " + j.titre), enonceEl(hj) || h("p", {}, j.regle), C.exactTool(hj) ? h("p", {}, helpBtn(C.exactTool(hj))) : null,
-        snap.canDraw ? h("div", {}, h("p", { class: "big" }, "C'est à vous de lancer le JEU pour la table."), h("button", { class: "ok", onclick: function () { send({ t: "draw" }); } }, "Commencer le JEU"))
-          : h("p", { class: "big" }, "Au tour de " + (snap.tireur || "…") + " de lancer le JEU."), chips(T)));
+      if (snap.wait) return body.appendChild(h("div", { class: "card", style: "border-left:6px solid #1F2A5C" }, h("h2", {}, "Case " + snap.tpos + " · Question " + hj + " · " + j.titre), h("p", { class: "big" }, "Attendez le signal de l'enseignant : cette Question n'est pas encore ouvert."), h("p", {}, "L'enseignant est sur la Question " + (snap.jeux && snap.jeux[0] ? snap.jeux[0] : "…") + ". Votre table est en avance : ne cherchez pas à passer au suivant, l'écran se débloquera tout seul à l'ouverture. En attendant, relisez le concept de la Question précédente.")));
+      body.appendChild(h("div", { class: "card" }, h("h2", {}, "Case " + snap.tpos + " · Question " + hj + " · " + j.titre), enonceEl(hj) || h("p", {}, j.regle), C.exactTool(hj) ? h("p", {}, helpBtn(C.exactTool(hj))) : null,
+        snap.canDraw ? h("div", {}, h("p", { class: "big" }, "C'est à vous de lancer la Question pour la table."), h("button", { class: "ok", onclick: function () { send({ t: "draw" }); } }, "Commencer la Question"))
+          : h("p", { class: "big" }, "Au tour de " + (snap.tireur || "…") + " de lancer la Question."), chips(T)));
     }
     /* ----- formulaire commun à tous les types de cartes ----- */
     function cardForm(c, seed, box) {
@@ -384,13 +400,13 @@
     function reportModal() {
       var ov = h("div", { style: "position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:center;justify-content:center;padding:12px" }), box = h("div", { class: "card", style: "max-width:520px;width:100%;max-height:92vh;overflow:auto" });
       var kind = h("select", {}, ["Énoncé ou consigne erronée", "Correction ou points injustes", "Problème d'affichage ou bouton qui ne marche pas", "Connexion", "Idée d'amélioration", "Autre"].map(function (k) { return h("option", { value: k }, k); }));
-      var scope = h("select", {}, [["jeu", "Ce JEU"], ["page", "Une page du support projeté"], ["outil", "Un outil"], ["appli", "L'application"], ["cours", "Le cours en général"]].map(function (k) { return h("option", { value: k[0] }, k[1]); }));
+      var scope = h("select", {}, [["jeu", "Cette Question"], ["page", "Une page du support projeté"], ["outil", "Un outil"], ["appli", "L'application"], ["cours", "Le cours en général"]].map(function (k) { return h("option", { value: k[0] }, k[1]); }));
       var pg = h("input", { placeholder: "N° de page du support (facultatif)", inputmode: "numeric", maxlength: 4 });
       var tx = h("textarea", { rows: 4, placeholder: "Décrivez en une ou deux phrases ce qui ne va pas, ou votre idée.", maxlength: 600 }), st = h("p", { class: "meta" });
       var imgData = "", imgIn = h("input", { type: "file", accept: "image/*", style: "margin:6px 0" }), imgSt = h("p", { class: "meta" }, "Capture d'écran ou photo (facultatif)");
       imgIn.onchange = function () { imgData = ""; if (!imgIn.files || !imgIn.files[0]) { imgSt.textContent = "Capture d'écran ou photo (facultatif)"; return; } imgSt.textContent = "Préparation de l'image…"; shrinkImage(imgIn.files[0], function (d) { imgData = d; imgSt.textContent = d ? "Image prête (" + Math.round(d.length / 1000) + " ko)." : "Image non utilisable : le message partira sans image."; }); };
       var cur = snap && snap.table && snap.table.cur ? snap.table.cur : null;
-      box.appendChild(h("h2", {}, "Signaler un problème ou proposer une idée")); box.appendChild(h("p", { class: "meta" }, "Le message part à l'enseignant avec votre prénom, votre table et le JEU en cours. Il sera relu et approuvé avant toute modification.")); box.appendChild(h("label", {}, "Ça concerne : "));  box.appendChild(scope); box.appendChild(pg); box.appendChild(kind); box.appendChild(tx); box.appendChild(imgIn); box.appendChild(imgSt); box.appendChild(st);
+      box.appendChild(h("h2", {}, "Signaler un problème ou proposer une idée")); box.appendChild(h("p", { class: "meta" }, "Le message part à l'enseignant avec votre prénom, votre table et la Question en cours. Il sera relu et approuvé avant toute modification.")); box.appendChild(h("label", {}, "Ça concerne : "));  box.appendChild(scope); box.appendChild(pg); box.appendChild(kind); box.appendChild(tx); box.appendChild(imgIn); box.appendChild(imgSt); box.appendChild(st);
       box.appendChild(h("button", { class: "ok", onclick: function () {
         if (!tx.value.trim()) { st.className = "warn"; st.textContent = "Écrivez quelques mots."; return; }
         var m = { t: "report", kind: kind.value, txt: tx.value.trim(), jeu: cur ? cur.jeu : (snap && snap.here ? String(snap.here) : ""), scope: scope.value, page: pg.value.trim(), img: imgData, qid: me.sid + ":" + Date.now() };
@@ -404,7 +420,7 @@
     }
     function drawCard(cur) {
       var c = C.cardOf(cur.jeu, cur.id), j = D.jeux[cur.jeu], box = h("div", { class: "card" });
-      box.appendChild(h("h2", {}, "JEU " + cur.jeu + " · " + j.titre));
+      box.appendChild(h("h2", {}, "Question " + cur.jeu + " · " + j.titre));
       var en = (c.t === "oral" || c.t === "saisie") && cur.jeu !== "P" ? enonceEl(cur.jeu) : null;
       if (en) { box.appendChild(en); box.appendChild(h("p", { class: "big" }, c.t === "saisie" ? "Saisissez vos résultats dans les champs ci-dessous : l'application les contrôle. 1 point par critère atteint, 3 au maximum." : "Quand vous avez terminé, cochez les critères que votre production remplit : 1 point chacun.")); }
       else box.appendChild(h("p", { class: "big" }, c.q));
@@ -419,10 +435,10 @@
     }
     function moveText(r, m, last) {
       var t = [], n = r.to - r.from, zc = D.zones[last.zone];
-      t.push(r.pts + " point" + (r.pts > 1 ? "s" : "") + " sur 3 pour ce JEU.");
+      t.push(r.pts + " point" + (r.pts > 1 ? "s" : "") + " sur 3 pour cette Question.");
       if (r.bet && r.bet.on) t.push(r.bet.d > 0 ? "Pari gagné : +1 point." : r.bet.d < 0 ? "Pari perdu : −1 point." : "Pari neutre (2 points).");
       if (last.bonus) t.push("Table solidaire : +1 point pour la table.");
-      if (r.jump) t.push("L'enseignant est passé au JEU " + r.jump + " : quand toute la table a fini, placez le pion sur la case " + r.to + ".");
+      if (r.jump) t.push("L'enseignant est passé à la Question " + r.jump + " : quand toute la table a fini, placez le pion sur la case " + r.to + ".");
       else t.push("Quand toute la table a fini : avancez le pion de " + n + " case" + (n > 1 ? "s" : "") + ", jusqu'à la case " + r.to + ".");
       t.push("Jauge " + last.zone + " (" + zc.nom + ") : " + last.gauge + " jeton" + (last.gauge > 1 ? "s" : "") + " sur 10. Complétez ou retirez des jetons de couleur " + zc.nom.toLowerCase() + " (celle de l'objectif) pour arriver à ce niveau.");
       return t.join(" ");
@@ -431,7 +447,7 @@
       var r = last.res[snap.me.sid], c = C.cardOf(last.jeu, last.id), m = snap.me;
       function details() {
         body.innerHTML = "";
-        body.appendChild(h("div", { class: "card" }, h("h2", {}, r.pts + " point" + (r.pts > 1 ? "s" : "") + " sur 3 · JEU " + last.jeu), r.answered ? null : h("p", { class: "warn" }, "Pas de réponse envoyée à temps."),
+        body.appendChild(h("div", { class: "card" }, h("h2", {}, r.pts + " point" + (r.pts > 1 ? "s" : "") + " sur 3 · Question " + last.jeu), r.answered ? null : h("p", { class: "warn" }, "Pas de réponse envoyée à temps."),
           c.t === "choix" ? null : h("ul", {}, r.detail.map(function (d) { return h("li", { style: "color:" + (d.ok ? "#1b6b45" : "#a33") }, (d.ok ? "✓ " : "✗ ") + d.lab, d.sub && d.sub.length ? h("ul", { class: "meta", style: "color:#333;font-weight:400" }, d.sub.map(function (x) { return h("li", {}, h("b", { style: "color:" + (x.ok ? "#1b6b45" : x.part ? "#B36B00" : "#a33") }, (x.ok ? "✓ " : x.part ? "◐ " : "✗ ") + x.lab), h("div", {}, "Votre saisie : " + x.got), x.ok ? null : h("div", {}, h("b", {}, "Attendu : "), x.exp), x.why ? h("div", { class: "meta" }, x.why) : null, x.note ? h("div", { class: "meta" }, "ℹ " + x.note) : null); })) : null); })),
           c.t === "saisie" ? null : h("p", {}, h("b", {}, "Réponse attendue : "), correctText(c)), h("div", { class: "corr" }, h("b", {}, "Corrigé : "), c.expl)));
         body.appendChild(h("div", { class: "warn big" }, moveText(r, m, last)));
@@ -503,7 +519,7 @@
     var boxes = h("select", {}, jeuxOk.map(function (k) { return h("option", { value: k }, k + " · " + D.jeux[k].titre); }));
     mount(h("h1", {}, "Tour de contrôle"),
       saved ? h("div", { class: "card" }, h("h2", {}, "Partie en cours"), h("p", {}, "Code " + saved.code + " · " + Object.keys(saved.players).length + " joueur(s) · partie " + (saved.status === "lobby" ? "pas encore démarrée" : saved.status === "play" ? "en cours" : "terminée")), h("button", { class: "ok", onclick: function () { run(saved, false); } }, "Reprendre cette partie")) : null,
-      h("div", { class: "card" }, h("h2", {}, "Nouvelle partie"), h("p", {}, "JEU de départ (vous passerez au suivant avec « JEU suivant ») :"), boxes, h("p", { class: "meta" }, "Une partie n'est pas chronométrée : elle dure jusqu'à « Terminer la partie » et peut reprendre un autre jour sur ce navigateur (« Reprendre cette partie »)."),
+      h("div", { class: "card" }, h("h2", {}, "Nouvelle partie"), h("p", {}, "Question de départ (vous passerez au suivant avec « Question suivante ») :"), boxes, h("p", { class: "meta" }, "Une partie n'est pas chronométrée : elle dure jusqu'à « Terminer la partie » et peut reprendre un autre jour sur ce navigateur (« Reprendre cette partie »)."),
         h("p", { class: "meta" }, "Code de partie : " + CODE + ". Ouvrez la tour avant que les étudiants ne se connectent."),
         h("button", { class: "ok", onclick: function () { run(C.newGame({ code: CODE, jeux: [boxes.value || "1"] }), false); } }, "Ouvrir la partie"),
         h("button", { class: "sec", onclick: function () { var g = C.newGame({ code: CODE, jeux: ["1"], min: 480 }); run(g, true); } }, "Simuler une partie (5 tables)")),
@@ -514,19 +530,29 @@
     if (!viewer) LSset(GK, G); var net = null, status = "…", statusDetail = "", dirty = true, view = "proj", tab = "ens", simSt = null, link = {}, wrap = h("div", { class: "jx" }), dead = false;
     function now() { return Date.now(); }
     function save() { if (!viewer) LSset(GK, G); }
-    function push() { Object.keys(G.players).forEach(function (s) { var p = G.players[s]; if (p.sim) return; var m = C.snapshot(G, s, now()); if (m && net) net.send(s, m); }); }
+    function snapT(real, t) { var m = C.snapshot(G, real, t); if (m) m.tf = tft ? tft.pub(real) : null; return m; }
+    function push() { Object.keys(G.players).forEach(function (s) { var p = G.players[s]; if (p.sim) return; var m = snapT(s, now()); if (m && net) net.send(s, m); }); }
+    var tft = viewer ? null : window.TFUI.tower({ h: h, G: G, LSget: LSget, LSset: LSset, send: function (s, m) { if (net) net.send(s, m); }, touch: function () { dirty = true; refresh(); } });
     function onmsg(m, conn) {
       if (!m || !m.sid) return; var t = now(), sid = m.sid;
       if (m.t === "join") {
-        var r = C.join(G, { sid: sid, nom: m.nom, table: m.table }, t);
+        var r = C.join(G, { sid: sid, nom: m.nom, table: m.table, av: m.av }, t);
         if (!r.ok) { if (net) net.send(sid, { t: "err", msg: r.err }); return; }
         if (r.player.sid !== sid) { link[sid] = r.player.sid; if (net) net.bind(r.player.sid, sid); }
-        if (net) net.send(sid, C.snapshot(G, r.player.sid, t)); dirty = true; return;
+        if (net) net.send(sid, snapT(r.player.sid, t)); dirty = true; return;
       }
       var real = link[sid] || sid, p = G.players[real]; if (!p) return; p.last = t;
       if (m.t === "leave") { C.leave(G, real); dirty = true; return; }
+      if (tft && tft.onmsg(m, real)) { dirty = true; return; }
       C.act(G, real, m, t);
-      if (net) net.send(sid, C.snapshot(G, real, t)); dirty = true;
+      if (net) net.send(sid, snapT(real, t)); dirty = true;
+    }
+    function nouvellePartie() {
+      var nrp = (G.reports || []).filter(function (r) { return (r.status || (r.done ? "traite" : "a_approuver")) === "a_approuver"; }).length;
+      if (!confirm((nrp ? "▲ " + nrp + " signalement(s) à approuver seront effacés : faites d'abord la revue (onglet Signalements).\n\n" : "") + "Nouvelle partie : tous les écrans sont remis à zéro. Les joueurs reviennent à l'écran d'accueil (leur pseudo et leur avatar sont conservés) et leurs réponses locales sont effacées.\n\nContinuer ?")) return;
+      if (tft && !tft.resetAll()) return;
+      Object.keys(G.players).forEach(function (s) { if (!G.players[s].sim && net) net.send(s, { t: "newgame" }); });
+      var g2 = C.newGame({ code: G.code, jeux: [Object.keys(D.jeux)[0]] }); Object.keys(G).forEach(function (k) { delete G[k]; }); Object.assign(G, g2); link = {}; rows = {}; save(); dirty = true; refresh();
     }
     var ctl = null;
     if (!viewer) try { ctl = new BroadcastChannel("cpro-j-ctl-" + G.code); ctl.onmessage = function (e) { var m = e.data || {}; if (m.t === "tool") { C.setTool(G, m.tool, !!m.off); dirty = true; refresh(); } if (m.t === "jeu") { C.setJeu(G, m.jeu, now()); dirty = true; refresh(); } if (m.t === "jeu" || m.t === "ping") ctl.postMessage({ t: "pong", jeu: G.jeux[0], extra: !!G.extra }); }; } catch (e) {}
@@ -534,17 +560,18 @@
     /* ----- liaison PowerPoint : la macro envoie « JEU|n|diapo » sur un relais, la tour l'écoute ----- */
     var ppt = pptCfg(), es = null, ps = null, lastSig = "", lastRx = "", pp = { st: "…", rl: "…", nt: "…", last: null, pend: null, note: "" };
     function jeuIx(k) { return Object.keys(D.jeux).indexOf(String(k)); }
-    function unfinishedTxt() { var n = 0, tot = 0; Object.keys(G.tables).forEach(function (t) { var T = G.tables[t]; if (!T.players || !T.players.length) return; tot++; if (T.cur) n++; }); return n ? "\n\n⚠ " + n + " table(s) sur " + tot + " sont au milieu d'une carte du JEU en cours : elles la terminent avant de passer au suivant (aucune saisie perdue)." : ""; }
+    function unfinishedTxt() { var n = 0, tot = 0; Object.keys(G.tables).forEach(function (t) { var T = G.tables[t]; if (!T.players || !T.players.length) return; tot++; if (T.cur) n++; }); return n ? "\n\n⚠ " + n + " table(s) sur " + tot + " sont au milieu d'une carte de la Question en cours : elles la terminent avant de passer au suivant (aucune saisie perdue)." : ""; }
     function openJeu(k, why) { C.gotoJeu(G, String(k), now()); pp.pend = null; pp.note = why || ""; dirty = true; refresh(); }
     function onSignal(kind, k, slide) {
       var rx = kind + "|" + k + "|" + slide, t0 = now(); if (rx === lastRx && t0 - (pp.last ? pp.last.at : 0) < 3000) return; lastRx = rx;   /* même signal reçu par le relais ET par ntfy */
       pp.last = { kind: kind, jeu: k, slide: slide, at: t0 };
+      if (kind === "JEU" && (k === "TEST" || k === "TEST:c")) { pp.note = (tft && tft.onSignal(k)) || "Page « Test final » reçue."; dirty = true; return refresh(); }
       if (kind === "JEU" && /^10[1-5]$/.test(String(k))) { C.setWq(G, k - 100); dirty = true; pp.note = "Nuage de mots ouvert : question n° " + (k - 100) + " (diapositive " + slide + ")."; return refresh(); }
       if (kind === "TEST") { pp.note = "Signal de test reçu : la liaison fonctionne."; return refresh(); }
       if (kind !== "JEU" || !D.jeux[k] || ppt.mode === "off") return refresh();
-      if (k === G.jeux[0]) { pp.pend = null; pp.note = "Diapositive du JEU " + k + " : déjà ouvert."; return refresh(); }
-      if (ppt.mode === "auto" && jeuIx(k) > jeuIx(G.jeux[0])) return openJeu(k, "JEU " + k + " ouvert par le PowerPoint (diapositive " + slide + ").");
-      pp.pend = k; pp.note = jeuIx(k) < jeuIx(G.jeux[0]) ? "Retour en arrière : le JEU " + k + " n'est pas relancé automatiquement." : "Le PowerPoint est sur le JEU " + k + "."; refresh();
+      if (k === G.jeux[0]) { pp.pend = null; pp.note = "Diapositive de la Question " + k + " : déjà ouvert."; return refresh(); }
+      if (ppt.mode === "auto" && jeuIx(k) > jeuIx(G.jeux[0])) return openJeu(k, "Question " + k + " ouvert par le PowerPoint (diapositive " + slide + ").");
+      pp.pend = k; pp.note = jeuIx(k) < jeuIx(G.jeux[0]) ? "Retour en arrière : la Question " + k + " n'est pas relancé automatiquement." : "Le PowerPoint est sur la Question " + k + "."; refresh();
     }
     function st() { pp.st = ppt.mode === "off" ? "off" : (pp.rl === "ok" || pp.nt === "ok") ? "ok" : (pp.rl === "err" && pp.nt === "err") ? "err" : "…"; }
     function room() { return String(ppt.topic).replace(/[^A-Za-z0-9]/g, "").slice(0, 40); }
@@ -639,7 +666,7 @@
     mount(wrap);
     function setView(v) { view = v; document.body.classList.toggle("jx-full", v === "proj"); wrap.className = "jx " + (v === "proj" ? "jx-p" : "jx-t"); refresh(); }
     function exportCsv(S) {
-      var l = ["Table;Prénom;Case de la table;Points;JEUX joués;Réussite;Temps moyen (s);" + Object.keys(D.zones).map(function (z) { return "Maîtrise " + z; }).join(";")]; S.players.forEach(function (p) { l.push([p.table, p.nom, p.pos, p.score, p.n, Math.round(p.rate * 100) + "%", p.ms == null ? "" : Math.round(p.ms / 1000)].concat(p.mast.map(function (m) { return m.lvl ? m.lvl + " " + Math.round(m.pct * 100) + "%" : ""; })).join(";")); });
+      var l = ["Table;Prénom;Case de la table;Points;Questions jouées;Réussite;Temps moyen (s);" + Object.keys(D.zones).map(function (z) { return "Maîtrise " + z; }).join(";")]; S.players.forEach(function (p) { l.push([p.table, p.nom, p.pos, p.score, p.n, Math.round(p.rate * 100) + "%", p.ms == null ? "" : Math.round(p.ms / 1000)].concat(p.mast.map(function (m) { return m.lvl ? m.lvl + " " + Math.round(m.pct * 100) + "%" : ""; })).join(";")); });
       var a = h("a", { href: "data:text/csv;charset=utf-8," + encodeURIComponent("﻿" + l.join("\n")), download: "route-" + G.code + ".csv" }); document.body.appendChild(a); a.click(); a.remove();
     }
     function refresh() {
@@ -647,7 +674,7 @@
       var rank = S.tables.slice().sort(function (a, b) { return b.tscore - a.tscore || b.pos - a.pos; }).map(function (x) { return x.id; });
       headEl.innerHTML = "";
       var stTxt = { ok: "● réseau prêt", local: "◐ mode local (même navigateur)", busy: "○ code déjà utilisé : fermez l'autre tour", err: "○ réseau indisponible" + (statusDetail ? " (" + statusDetail + ")" : "") + " · nouvel essai automatique", off: "○ PeerJS absent" }[status] || "…";
-      headEl.appendChild(h("div", { class: "jx-title" }, h("b", {}, "La route de l'état de l'art"), h("span", {}, " · JEU ouvert : " + G.jeux.join(" + ") + " · " + (D.jeux[G.jeux[0]] ? D.jeux[G.jeux[0]].titre : "")), h("small", {}, "  rejoindre : belmdeveloppement.github.io/communication-pro/#/j  ·  code "), h("b", { class: "jx-code" }, G.code)));
+      headEl.appendChild(h("div", { class: "jx-title" }, h("b", {}, "La route de l'état de l'art"), h("span", {}, " · Question ouverte : " + G.jeux.join(" + ") + " · " + (D.jeux[G.jeux[0]] ? D.jeux[G.jeux[0]].titre : "")), h("small", {}, "  rejoindre : belmdeveloppement.github.io/communication-pro/#/j  ·  code "), h("b", { class: "jx-code" }, G.code)));
       headEl.appendChild(h("div", { class: "jx-clock" }, G.status === "lobby" ? "Partie ouverte : inscriptions" : G.status === "ended" ? "Partie terminée" : "Partie en cours", h("small", {}, "  " + Object.keys(G.players).length + " joueurs · " + S.tables.length + " tables · " + stTxt)));
       var nrepHead = (G.reports || []).filter(function (r) { return (r.status || (r.done ? "traite" : "a_approuver")) === "a_approuver"; }).length;
       var ctr = h("div", { class: "jx-ctl" });
@@ -656,29 +683,37 @@
       if (!viewer) ctr.appendChild(h("button", { class: "sec", onclick: function () { if (sim) return setView(view === "proj" ? "prof" : "proj"); sendProj(); window.open(location.href.split("#")[0] + "#/projection", "_blank"); } }, sim && view === "proj" ? "Vue enseignant" : "Vue projetée (nouvel onglet)"));
       if (view === "proj") ctr.appendChild(h("button", { class: "sec", onclick: function () { try { document.documentElement.requestFullscreen(); } catch (e) {} } }, "Plein écran"));
       var jk = Object.keys(D.jeux), ji = jk.indexOf(G.jeux[0]), cn = C.counts(G, G.jeux[0]);
-      ctr.appendChild(h("button", { class: "sec", disabled: ji <= 0 ? "disabled" : null, onclick: function () { if (confirm("Revenir au JEU " + jk[ji - 1] + " ? Toutes les tables reviennent sur ce JEU.")) { C.nextJeu(G, -1, now()); dirty = true; refresh(); } } }, "◀ JEU précédent"));
-      ctr.appendChild(h("button", { disabled: ji >= jk.length - 1 ? "disabled" : null, onclick: function () { if (confirm("Ouvrir le JEU " + jk[ji + 1] + " ?" + unfinishedTxt() + " Toutes les tables passent sur ce JEU. Une table au milieu d'une carte la termine d'abord. Un JEU non joué est sauté : ni point, ni pénalité.")) { C.nextJeu(G, 1, now()); dirty = true; refresh(); } } }, "Ouvrir le JEU " + (ji < jk.length - 1 ? jk[ji + 1] : "") + " ▶"));
+      ctr.appendChild(h("button", { class: "sec", disabled: ji <= 0 ? "disabled" : null, onclick: function () { if (confirm("Revenir à la Question " + jk[ji - 1] + " ? Toutes les tables reviennent sur cette Question.")) { C.nextJeu(G, -1, now()); dirty = true; refresh(); } } }, "◀ Question précédente"));
+      ctr.appendChild(h("button", { disabled: ji >= jk.length - 1 ? "disabled" : null, onclick: function () { if (confirm("Ouvrir la Question " + jk[ji + 1] + " ?" + unfinishedTxt() + " Toutes les tables passent sur cette Question. Une table au milieu d'une carte la termine d'abord. Une Question non joué est sauté : ni point, ni pénalité.")) { C.nextJeu(G, 1, now()); dirty = true; refresh(); } } }, "Ouvrir la Question " + (ji < jk.length - 1 ? jk[ji + 1] : "") + " ▶"));
       if (!viewer) { var nOpen = Object.keys(G.tables).filter(function (t) { return G.tables[t].cur; }).length;
-        if (nOpen && ji < jk.length - 1) ctr.appendChild(h("button", { class: "r", title: "Clôt les cartes en cours (réponses non validées = 0 point) et envoie toutes les tables au JEU suivant", onclick: function () { if (confirm("Forcer le passage au JEU " + jk[ji + 1] + " ?\n" + nOpen + " table(s) ont une carte en cours : les réponses non validées comptent 0 point, puis toutes les tables passent au JEU " + jk[ji + 1] + ".")) { C.forceJeu(G, jk[ji + 1], now()); dirty = true; refresh(); } } }, "⏭ Forcer le passage (" + nOpen + " carte" + (nOpen > 1 ? "s" : "") + " en cours)"));
-        var gsel = h("select", { style: "width:auto;display:inline-block;padding:6px", title: "Aller directement à un JEU" }, jk.map(function (k) { var o = h("option", { value: k }, "JEU " + k); if (k === G.jeux[0]) o.selected = true; return o; }));
-        ctr.appendChild(h("span", { class: "meta" }, " Aller au ", gsel, " ", h("button", { class: "sec", onclick: function () { if (gsel.value === G.jeux[0]) return; if (confirm("Aller au JEU " + gsel.value + " ?" + (nOpen ? " Les cartes en cours sont closes (réponses non validées = 0 point)." : ""))) { C.forceJeu(G, gsel.value, now()); dirty = true; refresh(); } } }, "Go"))); }
+        if (nOpen && ji < jk.length - 1) ctr.appendChild(h("button", { class: "r", title: "Clôt les cartes en cours (réponses non validées = 0 point) et envoie toutes les tables à la Question suivante", onclick: function () { if (confirm("Forcer le passage à la Question " + jk[ji + 1] + " ?\n" + nOpen + " table(s) ont une carte en cours : les réponses non validées comptent 0 point, puis toutes les tables passent à la Question " + jk[ji + 1] + ".")) { C.forceJeu(G, jk[ji + 1], now()); dirty = true; refresh(); } } }, "⏭ Forcer le passage (" + nOpen + " carte" + (nOpen > 1 ? "s" : "") + " en cours)"));
+        var gsel = h("select", { style: "width:auto;display:inline-block;padding:6px", title: "Aller directement à une Question" }, jk.map(function (k) { var o = h("option", { value: k }, "Question " + k); if (k === G.jeux[0]) o.selected = true; return o; }));
+        ctr.appendChild(h("span", { class: "meta" }, " Aller au ", gsel, " ", h("button", { class: "sec", onclick: function () { if (gsel.value === G.jeux[0]) return; if (confirm("Aller à la Question " + gsel.value + " ?" + (nOpen ? " Les cartes en cours sont closes (réponses non validées = 0 point)." : ""))) { C.forceJeu(G, gsel.value, now()); dirty = true; refresh(); } } }, "Go"))); }
       if (cn.extra) ctr.appendChild(h("button", { class: G.extra ? "ok" : "sec", onclick: function () { C.setExtra(G, !G.extra); dirty = true; refresh(); } }, G.extra ? "Cartes supplémentaires : activées (" + (cn.base + cn.extra) + ")" : "Débloquer les cartes supplémentaires (+" + cn.extra + ")"));
-      if (view === "prof") ctr.appendChild(h("button", { class: tab === "corr" ? "ok" : "", onclick: function () { tab = tab === "corr" ? "ens" : "corr"; refresh(); } }, tab === "corr" ? "Fermer le corrigé" : "📖 Corrigé du JEU " + G.jeux[0]));
+      if (view === "prof") ctr.appendChild(h("button", { class: tab === "corr" ? "ok" : "", onclick: function () { tab = tab === "corr" ? "ens" : "corr"; refresh(); } }, tab === "corr" ? "Fermer le corrigé" : "📖 Corrigé de la Question " + G.jeux[0]));
       if (view === "prof") ctr.appendChild(h("button", { class: "sec", onclick: function () { tab = "rep"; refresh(); try { setTimeout(function () { detEl.scrollIntoView({ behavior: "smooth", block: "start" }); }, 30); } catch (e) {} } }, "⚠ Signaler" + (nrepHead ? " (" + nrepHead + ")" : "")));
+      if (view === "prof" && tft) ctr.appendChild(h("button", { class: tab === "tf" ? "ok" : "sec", onclick: function () { tab = "tf"; refresh(); } }, "Test final"));
       ctr.appendChild(h("button", { class: "sec", onclick: function () { exportCsv(S); } }, "Export CSV"));
       var endBtn = G.status === "play" ? h("button", { class: "r", style: "margin-left:28px", onclick: function () { if (confirm("Terminer la partie pour toute la classe ? Les joueurs verront leur bilan. À faire seulement à la fin du cours (vous pourrez la rouvrir en cas d'erreur).")) { C.stop(G, now()); dirty = true; refresh(); } } }, "Terminer la partie (fin du cours)") : null;
       ctr.appendChild(h("a", { class: "btn sec", href: "#/test", target: "_blank", style: "text-decoration:none;display:inline-block" }, "Mode test"));
-      ctr.appendChild(h("a", { class: "btn", href: "#/simu?j=" + G.jeux[0], target: "_blank", style: "text-decoration:none;display:inline-block" }, "Simulation joueur"));
-      ctr.appendChild(h("button", { class: "sec", onclick: function () { if (confirm("Terminer et effacer cette partie ?")) { try { localStorage.removeItem(GK); } catch (e) {} dead = true; location.hash = "#/tour"; setTimeout(function () { location.reload(); }, 50); } } }, "Nouvelle partie"));
+      ctr.appendChild(h("a", { class: "btn", href: "#/simu?j=" + G.jeux[0], target: "_blank", style: "text-decoration:none;display:inline-block" }, "Aperçu joueur"));
+      if (!viewer && !sim) ctr.appendChild(h("button", { class: "r", title: "Remet tout à zéro : joueurs renvoyés à l'écran d'accueil (pseudo et avatar conservés), réponses locales effacées", onclick: function () { nouvellePartie(); } }, "Nouvelle partie"));
       if (endBtn) ctr.appendChild(endBtn);
       if (viewer) { ctr.innerHTML = ""; ctr.appendChild(h("button", { class: "sec", onclick: function () { try { document.documentElement.requestFullscreen(); } catch (e) {} } }, "Plein écran")); }
       if (!viewer) { var wb = h("span", { class: "meta" }, "Nuage de mots : "); [1, 2, 3, 4, 5].forEach(function (q) { wb.appendChild(h("button", { class: G.wq === String(q) ? "ok" : "sec", style: "padding:2px 8px;margin-right:3px", onclick: function () { C.setWq(G, G.wq === String(q) ? null : q); dirty = true; refresh(); } }, String(q))); }); wb.appendChild(h("button", { class: "sec", style: "padding:2px 8px", onclick: function () { C.setWq(G, null); dirty = true; refresh(); } }, "Fermer")); ctr.appendChild(wb); }
       headEl.appendChild(ctr);
       cloudHost.innerHTML = ""; if (G.wq) { var cl = C.cloud(G, G.wq), nr = Object.keys((G.words || {})[G.wq] || {}).length; cloudHost.appendChild(h("div", { class: "jx-card", style: "margin:8px 0" }, h("h3", {}, "Nuage de mots · question " + G.wq + " · " + nr + " joueur(s) ont répondu"), cloudEl(cl), !viewer ? h("button", { class: "sec", onclick: function () { if (confirm("Effacer les mots de cette question ?")) { delete (G.words || {})[G.wq]; dirty = true; refresh(); } } }, "Effacer les mots") : null)); }
-      var ppTxt = { ok: "● PowerPoint relié", err: "○ relais PowerPoint indisponible", off: "○ liaison PowerPoint désactivée" }[pp.st] || "… liaison PowerPoint";
+      var ppTxt = pp.st === "off" ? "○ coupée (liaison désactivée)" : pp.rl === "ok" ? "● OK (relais Cloudflare)" : pp.nt === "ok" ? "◐ secours (ntfy)" : pp.st === "err" ? "○ coupée" : "… liaison PowerPoint"; ppTxt = "Synchro PowerPoint : " + ppTxt;
       var ppBar = h("div", { class: "jx-ctl jx-ppt" }, h("small", {}, ppTxt + (pp.note ? " · " + pp.note : "")));
-      if (pp.pend && D.jeux[pp.pend]) { ppBar.appendChild(h("button", { class: "ok", onclick: function () { openJeu(pp.pend, "JEU " + pp.pend + " ouvert à la main depuis le signal du PowerPoint."); } }, "Ouvrir le JEU " + pp.pend + " (diapositive affichée)")); ppBar.appendChild(h("button", { class: "sec", onclick: function () { pp.pend = null; pp.note = ""; refresh(); } }, "Ignorer")); }
+      if (pp.pend && D.jeux[pp.pend]) { ppBar.appendChild(h("button", { class: "ok", onclick: function () { openJeu(pp.pend, "Question " + pp.pend + " ouverte à la main depuis le signal du PowerPoint."); } }, "Ouvrir la Question " + pp.pend + " (diapositive affichée)")); ppBar.appendChild(h("button", { class: "sec", onclick: function () { pp.pend = null; pp.note = ""; refresh(); } }, "Ignorer")); }
+      ppBar.appendChild(h("button", { class: "sec", title: "Relance la liaison avec le PowerPoint", onclick: function () { pp.note = "Resynchronisation en cours…"; listen(); refresh(); } }, "Resynchroniser"));
+      ppBar.appendChild(h("button", { class: "sec", title: "Plan B si la synchro est coupée : saisir le numéro de la page affichée", onclick: function () {
+        var v = prompt("Plan B : numéro de la page du PowerPoint actuellement affichée ?"); if (!v) return; var n = parseInt(v, 10), P = (window.CPRO_PAGES || {}).pages || {};
+        if (!n) { pp.note = "Numéro de page non reconnu."; return refresh(); }
+        if (!P[n]) { pp.note = "La page " + n + " ne porte aucune Question : rien à ouvrir (PowerPoint " + ((window.CPRO_PAGES || {}).v || "?") + ")."; return refresh(); }
+        lastRx = ""; onSignal("JEU", P[n], String(n)); }, }, "Plan B : saisir le numéro de page"));
       if (!viewer) headEl.appendChild(ppBar);
+      if (G.tfpub && view === "proj" && G.tfpub.ph !== "prep") { racesEl.innerHTML = ""; rows = {}; racesEl.appendChild(window.TFUI.projection(h, G.tfpub)); sideEl.innerHTML = ""; return; }
       /* courses */
       var ids = S.tables.map(function (x) { return x.id; });
       if (!ids.length) { racesEl.innerHTML = ""; rows = {}; racesEl.appendChild(h("div", { class: "jx-empty" }, h("img", { src: "qr-j.svg", alt: "QR de connexion", width: 220, height: 220 }), h("div", {}, h("h2", {}, "Les joueurs se connectent"), h("p", {}, "Scannez le QR ou ouvrez le lien, choisissez votre table (1 à 5) et saisissez le code " + G.code + "."), h("p", { class: "jx-link" }, joinLink()), h("p", { class: "jx-link2" }, "code  ", h("b", { class: "jx-code" }, G.code)), h("p", { class: "meta" }, "Les tables apparaissent ici dès qu'un joueur s'y inscrit.")))); }
@@ -699,7 +734,7 @@
           (byPos[p.pos] = byPos[p.pos] || []).push(el); el.style.left = "calc(" + (p.pos / 62) + " * (100% - 32px) + 2px)"; });
         Object.keys(byPos).forEach(function (k) { byPos[k].forEach(function (el, i) { el.style.top = (3 + i * 4) + "px"; el.style.marginLeft = (i * 7) + "px"; }); });
         var mx = Math.max.apply(null, [1].concat(T.players.map(function (s) { return G.players[s].score; })));
-        R.chips.innerHTML = ""; T.players.forEach(function (s) { var p = G.players[s], sp = S.players.filter(function (y) { return y.sid === s; })[0]; var c = pastille(sp.st, p.nom, p.col);
+        R.chips.innerHTML = ""; T.players.forEach(function (s) { var p = G.players[s], sp = S.players.filter(function (y) { return y.sid === s; })[0]; var c = pastille(sp.st, (p.av ? p.av + " " : "") + p.nom, p.col);
           c.appendChild(h("span", { class: "jx-gauge" }, h("u", { style: "width:" + Math.round(p.score / mx * 100) + "%;background:" + p.col }))); if (!sp.online) c.className += " off"; if (sp.rd !== "ok" && G.status !== "lobby") c.appendChild(h("small", { style: "color:#B36B00;font-weight:700" }, " 📖 lit " + (sp.rd === "common" ? "(règles)" : "(fiche)"))); else if (G.status !== "lobby") c.appendChild(h("small", { style: "color:#1b6b45" }, " ✓ a lu")); R.chips.appendChild(c); });
         if (view === "prof" && T.cur) R.chips.appendChild(h("button", { class: "sec jx-mini", onclick: function () { C.closeRound(G, id, now()); dirty = true; refresh(); } }, "Clôturer la question (" + x.answered + "/" + T.players.length + ")"));
       });
@@ -707,12 +742,13 @@
       sideEl.innerHTML = "";
       sideEl.appendChild(h("div", { class: "jx-qr" }, h("img", { src: "qr-j.svg", alt: "QR de connexion" }), h("div", {}, h("b", {}, "Connexion perdue ? Scannez à nouveau"), h("small", {}, "même prénom, même table · code " + G.code), joinLink())));
       var LV = { "Débutant": "#E4572E", "Confirmé": "#E9A400", "Expert": "#2E9E6B" };
-      sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement des tables"), h("table", {}, S.tables.slice().sort(function (a, b) { return b.tscore - a.tscore || b.pos - a.pos; }).map(function (x, i) { return h("tr", {}, h("td", {}, "#" + (i + 1)), h("td", {}, h("b", {}, x.id)), h("td", {}, x.tscore + " pt"), h("td", {}, "case " + x.pos), h("td", {}, barsEl(x.gauges))); })),
+      var rkT = S.tables.slice().sort(function (a, b) { return b.tscore - a.tscore || b.pos - a.pos; }), mxT = Math.max.apply(null, [1].concat(rkT.map(function (x) { return x.tscore; })));
+      sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement des tables"), rkT.map(function (x, i) { return h("div", { style: "display:flex;align-items:center;gap:8px;margin:6px 0" }, h("b", { style: "width:36px" }, "#" + (i + 1)), h("span", { style: "width:34px" }, h("b", {}, x.id)), h("div", { style: "flex:1;height:18px;background:#E6ECF5;border:1px solid #8A93A8;border-radius:9px;overflow:hidden" }, h("div", { style: "height:100%;width:" + Math.round(100 * x.tscore / mxT) + "%;background:#56B4E9" })), h("span", { style: "min-width:90px;text-align:right" }, x.tscore + " pt · case " + x.pos)); }),
         h("p", { class: "meta" }, "Jauges sur 10 par objectif · duels : " + Math.round(S.duels / 2) + " · pièges évités : " + S.trapOk + "/" + S.traps)));
       if (view === "prof") {
         sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement individuel (enseignant)"), h("table", {}, S.players.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 12).map(function (p, i) { return h("tr", {}, h("td", {}, "#" + (i + 1)), h("td", {}, h("span", { class: "jx-dot", style: "background:" + p.col }), " " + p.nom + " (" + p.table + ")"), h("td", {}, p.score + " pt")); }))));
         var op = (G.arbit || []).map(function (x, i) { return [x, i]; }).filter(function (y) { return !y[0].done; });
-        sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Relectures à arbitrer (" + op.length + ")"), op.length ? op.slice(0, 5).map(function (y) { var x = y[0]; return h("p", { class: "meta" }, x.rev + " conteste une saisie de " + x.au + " (JEU " + x.jeu + ", " + x.pts + "/3) ", h("button", { class: "r jx-mini", onclick: function () { C.arbitrate(G, y[1], true, now()); dirty = true; refresh(); } }, "Saisie fausse : −1 pt"), h("button", { class: "sec jx-mini", onclick: function () { C.arbitrate(G, y[1], false, now()); dirty = true; refresh(); } }, "Saisie correcte")); }) : h("p", { class: "meta" }, "Aucune.")));
+        sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Relectures à arbitrer (" + op.length + ")"), op.length ? op.slice(0, 5).map(function (y) { var x = y[0]; return h("p", { class: "meta" }, x.rev + " conteste une saisie de " + x.au + " (Question " + x.jeu + ", " + x.pts + "/3) ", h("button", { class: "r jx-mini", onclick: function () { C.arbitrate(G, y[1], true, now()); dirty = true; refresh(); } }, "Saisie fausse : −1 pt"), h("button", { class: "sec jx-mini", onclick: function () { C.arbitrate(G, y[1], false, now()); dirty = true; refresh(); } }, "Saisie correcte")); }) : h("p", { class: "meta" }, "Aucune.")));
       }
       var nrd = S.players.filter(function (p) { return p.rd !== "ok" && p.online && !p.done; }).length;
       if (G.status !== "lobby") sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Lecture des règles"), h("p", {}, nrd ? nrd + " joueur(s) n'ont pas fini de lire (pastille 📖 sur chaque table)." : "Tous les joueurs connectés ont lu."),
@@ -725,24 +761,26 @@
       sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Points gagnés par carte"), h("div", { class: "jx-dist" }, S.dist.map(function (n, i) { var tot = S.dist.reduce(function (a, b) { return a + b; }, 0) || 1; return h("div", {}, h("u", { style: "height:" + Math.round(n / tot * 70) + "px" }), h("b", {}, String(i)), h("small", {}, String(n))); }))));
       sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Alertes"), S.alerts.length ? S.alerts.slice(0, 6).map(function (a) { return h("p", { class: "jx-al" }, "⚠ " + a.txt, a.k === "tool" ? h("button", { class: "r jx-mini", onclick: function () { C.setTool(G, a.tool, true); dirty = true; refresh(); } }, "Désactiver cet outil") : null); }) : h("p", { class: "meta" }, "Rien à signaler.")));
       /* onglets enseignant */
-      var sig = [view, tab, G.jeux[0], !!G.extra, pp.st, ppt.mode, ppt.topic, pp.last ? pp.last.at : 0].join("|");
+      if (tft && view === "prof" && tab === "tf") tft.update();
+      var sig = [view, tab, G.jeux[0], !!G.extra, pp.st, ppt.mode, ppt.topic, pp.last ? pp.last.at : 0, tft ? tft.sig() : ""].join("|");
       drawerEl.className = "jx-drawer" + (view === "prof" && tab === "corr" ? " on" : "");
-      if (view === "prof" && ((tab === "corr" && drawerEl.firstChild) || (tab === "ppt" && detEl.firstChild)) && sig === lastSig) return; lastSig = sig;
+      if (view === "prof" && ((tab === "corr" && drawerEl.firstChild) || (tab === "ppt" && detEl.firstChild) || (tab === "tf" && detEl.firstChild)) && sig === lastSig) return; lastSig = sig;
       tabsEl.innerHTML = detEl.innerHTML = drawerEl.innerHTML = ""; if (view !== "prof") return;
       var nrep = (G.reports || []).filter(function (r) { return (r.status || (r.done ? "traite" : "a_approuver")) === "a_approuver"; }).length;
-      [["ens", "Joueurs"], ["prod", "Saisies des joueurs"], ["suj", "Sujets (" + Object.keys(G.sujets || {}).length + "/" + (D.sujets || []).length + ")"], ["rep", "Signalements" + (nrep ? " (" + nrep + ")" : "")], ["mast", "Maîtrise"], ["pts", "Points par JEU"], ["crit", "Critères et cartes"], ["err", "Erreurs fréquentes"], ["eng", "Engagement"], ["corr", "Corrigé du JEU ouvert"], ["ppt", "Liaison PowerPoint"]].forEach(function (a) { tabsEl.appendChild(h("button", { style: a[0] === "rep" && nrep ? "background:#C0392B" : "", class: a[0] === tab ? "" : "sec", onclick: function () { tab = a[0]; refresh(); try { setTimeout(function () { (a[0] === "corr" ? tabsEl : detEl).scrollIntoView({ behavior: "smooth", block: "start" }); }, 30); } catch (e) {} } }, a[1])); });
-      if (tab === "ens") detEl.appendChild(h("table", {}, h("tr", {}, ["Rang", "Table", "Joueur", "Points", "JEUX joués", "Réussite", "Temps moyen", "Duels", "État", "Retirer"].map(function (c) { return h("th", {}, c); })),
+      [["ens", "Joueurs"], ["prod", "Saisies des joueurs"], ["suj", "Sujets (" + Object.keys(G.sujets || {}).length + "/" + (D.sujets || []).length + ")"], ["rep", "Signalements" + (nrep ? " (" + nrep + ")" : "")], ["mast", "Maîtrise"], ["pts", "Points par Question"], ["crit", "Critères et cartes"], ["err", "Erreurs fréquentes"], ["eng", "Engagement"], ["corr", "Corrigé de la Question ouverte"], ["tf", "Test final"], ["ppt", "Liaison PowerPoint"]].forEach(function (a) { tabsEl.appendChild(h("button", { style: a[0] === "rep" && nrep ? "background:#C0392B" : "", class: a[0] === tab ? "" : "sec", onclick: function () { tab = a[0]; refresh(); try { setTimeout(function () { (a[0] === "corr" ? tabsEl : detEl).scrollIntoView({ behavior: "smooth", block: "start" }); }, 30); } catch (e) {} } }, a[1])); });
+      if (tab === "tf" && tft) detEl.appendChild(tft.panel());
+      if (tab === "ens") detEl.appendChild(h("table", {}, h("tr", {}, ["Rang", "Table", "Joueur", "Points", "Questions jouées", "Réussite", "Temps moyen", "Duels", "État", "Retirer"].map(function (c) { return h("th", {}, c); })),
         S.players.slice().sort(function (a, b) { return b.score - a.score; }).map(function (p, i) { return h("tr", {}, h("td", {}, String(i + 1)), h("td", {}, p.table), h("td", {}, h("span", { class: "jx-dot", style: "background:" + p.col }), " " + p.nom), h("td", {}, String(p.score)), h("td", {}, p.n + " (" + p.ok + " à 3 pt)"), h("td", {}, p.n ? pct(p.rate) : "—"), h("td", {}, p.ms == null ? "—" : Math.round(p.ms / 1000) + " s"), h("td", {}, p.duelW + "V " + p.duelL + "D"), h("td", {}, (p.online ? "" : "hors ligne · ") + ST[p.st][1]), h("td", {}, h("button", { class: "sec jx-mini", title: "Retirer un doublon ou un joueur parti", onclick: function () { if (confirm("Retirer " + p.nom + " (" + p.table + ")" + (p.online ? " — ATTENTION : ce joueur est connecté" : "") + " de la partie ? Ses points sont perdus.")) { C.leave(G, p.sid, true); dirty = true; refresh(); } } }, "Retirer"))); })));
       if (tab === "mast") {
         var zs = Object.keys(D.zones), cell = function (m) { return h("td", { style: "font-weight:700;color:" + (m.lvl ? LV[m.lvl] : "#8A93A8") }, m.lvl ? m.lvl + " (" + Math.round(m.pct * 100) + " %)" : "—"); };
-        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Niveaux de maîtrise par objectif (indice de progression, seuils non communiqués aux étudiants)"), h("table", {}, h("tr", {}, [h("th", {}, "Table / joueur")].concat(zs.map(function (z) { return h("th", { style: "color:" + D.zones[z].col }, z + " " + D.zones[z].nom + " (" + D.nz[z] + " JEU)"); }))),
+        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Niveaux de maîtrise par objectif (indice de progression, seuils non communiqués aux étudiants)"), h("table", {}, h("tr", {}, [h("th", {}, "Table / joueur")].concat(zs.map(function (z) { return h("th", { style: "color:" + D.zones[z].col }, z + " " + D.zones[z].nom + " (" + D.nz[z] + " Question)"); }))),
           S.tables.map(function (x) { return h("tr", { style: "background:#EEF2FB" }, [h("td", {}, h("b", {}, "Table " + x.id.slice(1)))].concat(x.mast.map(cell))); }).concat(S.players.slice().sort(function (a, b) { return a.table < b.table ? -1 : a.table > b.table ? 1 : 0; }).map(function (p) { return h("tr", {}, [h("td", {}, h("span", { class: "jx-dot", style: "background:" + p.col }), " " + p.nom + " (" + p.table + ")")].concat(p.mast.map(cell))); })))));
       }
       if (tab === "pts") {
         var ps = S.players.slice().sort(function (a, b) { return a.table < b.table ? -1 : a.table > b.table ? 1 : a.nom < b.nom ? -1 : 1; }); if (!ps.length) return detEl.appendChild(h("p", { class: "meta" }, "Aucun joueur."));
         if (!G.sel || !G.players[G.sel]) G.sel = ps[0].sid;
         var sel = h("select", { onchange: function () { G.sel = sel.value; refresh(); } }, ps.map(function (p) { var o = h("option", { value: p.sid }, p.nom + " (" + p.table + ")"); if (p.sid === G.sel) o.selected = true; return o; })), pl = G.players[G.sel];
-        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Points par JEU et correction"), sel, h("table", {}, h("tr", {}, ["JEU", "Objectif", "Points /3", "Corriger"].map(function (c) { return h("th", {}, c); })),
+        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Points par Question et correction"), sel, h("table", {}, h("tr", {}, ["Question", "Objectif", "Points /3", "Corriger"].map(function (c) { return h("th", {}, c); })),
           pl.res.map(function (r) { return h("tr", {}, h("td", {}, r.jeu + " · " + D.jeux[r.jeu].court), h("td", {}, D.jeux[r.jeu].zone), h("td", {}, r.pts + (r.fixed ? " (corrigé)" : "")), h("td", {}, [0, 1, 2, 3].map(function (v) { return h("button", { class: v === r.pts ? "" : "sec jx-mini", onclick: function () { C.fixJeu(G, G.sel, r.jeu, v, now()); dirty = true; refresh(); } }, String(v)); }))); })),
           h("p", { class: "meta" }, "Un changement met à jour le score, le classement, la jauge et le niveau de maîtrise.")));
       }
@@ -754,7 +792,7 @@
         var kj = G.jeux[0], J = D.jeux[kj], fo = D.lecture.fiches[kj], cs = J.cartes.filter(function (c) { return G.extra || !c.extra; });
         drawerEl.appendChild(h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px" }, h("b", {}, "Corrigé réservé à l'enseignant"), h("button", { class: "sec", onclick: function () { tab = "ens"; refresh(); } }, "Fermer ✕")));
         drawerEl.appendChild(h("div", { class: "warn" }, "Absent de la « Vue projetée ». Ne projetez pas cet écran pendant que les tables jouent."));
-        drawerEl.appendChild(h("div", { class: "card" }, h("h2", {}, "JEU " + kj + " · " + J.titre), h("p", { class: "meta" }, "Objectif " + J.zone + " · " + cs.length + " carte(s) en jeu" + (G.extra ? " (cartes supplémentaires comprises)" : "") + ". Chaque joueur reçoit une de ces cartes."),
+        drawerEl.appendChild(h("div", { class: "card" }, h("h2", {}, "Question " + kj + " · " + J.titre), h("p", { class: "meta" }, "Objectif " + J.zone + " · " + cs.length + " carte(s) en jeu" + (G.extra ? " (cartes supplémentaires comprises)" : "") + ". Chaque joueur reçoit une de ces cartes."),
           fo ? h("p", {}, h("b", {}, "Objectif annoncé aux joueurs : "), fo.obj) : null, fo ? h("p", {}, h("b", {}, "Règle : "), fo.regle) : null, fo && fo.ex ? h("ul", { class: "meta" }, fo.ex.map(function (x) { return h("li", {}, x); })) : null));
         cs.forEach(function (c, i) { drawerEl.appendChild(h("p", { class: "meta", style: "margin:10px 0 2px" }, "Carte " + (i + 1) + " / " + cs.length + (c.extra ? " · supplémentaire" : ""))); drawerEl.appendChild(answerEl(c)); });
       }
@@ -766,25 +804,25 @@
       }
       if (tab === "rep") {
         var rl = G.reports || [], hh = function (t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
-        var ST_R = { a_approuver: "à approuver par l'enseignant", approuve: "approuvé", rejete: "rejeté", traite: "traité" }, SC_R = { jeu: "JEU", page: "page du support", outil: "outil", appli: "application", cours: "cours" };
+        var ST_R = { a_approuver: "à approuver par l'enseignant", approuve: "approuvé", rejete: "rejeté", traite: "traité" }, SC_R = { jeu: "Question", page: "page du support", outil: "outil", appli: "application", cours: "cours" };
         var stOf = function (r) { return r.status || (r.done ? "traite" : "a_approuver"); }, norm = function (t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
         var groups = {}, order = []; rl.slice().reverse().forEach(function (r) { var k = (r.scope || "jeu") + "|" + (r.jeu || "") + "|" + (r.page || "") + "|" + norm(r.txt); if (!groups[k]) { groups[k] = { first: r, all: [] }; order.push(k); } groups[k].all.push(r); });
         var setSt = function (g, v) { g.all.forEach(function (r) { r.status = v; r.done = v === "traite" || v === "rejete"; }); dirty = true; lastSig = ""; refresh(); };
-        var cpHost = h("div", {}), exportTxt = function () { var l = ["# Signalements approuvés (lot du " + new Date().toLocaleDateString("fr-FR") + ")", ""]; order.forEach(function (k) { var g = groups[k], r = g.first; if (stOf(r) !== "approuve") return; l.push("- [" + (r.gen ? "À GÉNÉRALISER À TOUS LES JEUX" : "Propre à son périmètre") + "] Périmètre : " + (SC_R[r.scope || "jeu"]) + (r.jeu ? " · JEU " + r.jeu : "") + (r.page ? " · page " + r.page : "") + " · Type : " + r.kind + " · Signalé par " + g.all.map(function (x) { return x.nom + " (" + x.table + ")"; }).join(", ") + " : " + r.txt + (r.img ? " [image jointe : à voir dans la tour]" : "")); }); return l.join("\n"); };
-        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Backlog des signalements (" + order.filter(function (k) { return stOf(groups[k].first) === "a_approuver"; }).length + " à approuver)"), h("p", { class: "meta" }, "Envoyés depuis le bouton « Signaler » de l'écran joueur avec le prénom, la table, le JEU et le périmètre. Les messages identiques sont regroupés. Revue en fin de séance : « Approuver » ou « Rejeter », case « À tous les JEUX » si la remarque dépasse le JEU concerné, puis « Copier le lot approuvé » pour lancer les mises à jour (PDF, application, support, contexte du projet)."),
+        var cpHost = h("div", {}), exportTxt = function () { var l = ["# Signalements approuvés (lot du " + new Date().toLocaleDateString("fr-FR") + ")", ""]; order.forEach(function (k) { var g = groups[k], r = g.first; if (stOf(r) !== "approuve") return; l.push("- [" + (r.gen ? "À GÉNÉRALISER À TOUTES LES QUESTIONS" : "Propre à son périmètre") + "] Périmètre : " + (SC_R[r.scope || "jeu"]) + (r.jeu ? " · Question " + r.jeu : "") + (r.page ? " · page " + r.page : "") + " · Type : " + r.kind + " · Signalé par " + g.all.map(function (x) { return x.nom + " (" + x.table + ")"; }).join(", ") + " : " + r.txt + (r.img ? " [image jointe : à voir dans la tour]" : "")); }); return l.join("\n"); };
+        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Backlog des signalements (" + order.filter(function (k) { return stOf(groups[k].first) === "a_approuver"; }).length + " à approuver)"), h("p", { class: "meta" }, "Envoyés depuis le bouton « Signaler » de l'écran joueur avec le prénom, la table, la Question et le périmètre. Les messages identiques sont regroupés. Revue en fin de séance : « Approuver » ou « Rejeter », case « À toutes les Questions » si la remarque dépasse la Question concerné, puis « Copier le lot approuvé » pour lancer les mises à jour (PDF, application, support, contexte du projet)."),
           h("button", { class: "sec", onclick: function () { copyOut(exportTxt(), this, cpHost); } }, "Copier le lot approuvé"), " ",
           h("button", { class: "sec", onclick: function () { dl("signalements-approuves-" + G.code + ".txt", exportTxt()); } }, "Télécharger le lot approuvé (.txt)"), " ",
-          h("button", { class: "sec", onclick: function () { var tx = rl.map(function (r) { return hh(r.at) + " · " + r.table + " " + r.nom + " · " + (SC_R[r.scope || "jeu"]) + " " + (r.jeu || "?") + (r.page ? " p." + r.page : "") + " · " + r.kind + " · " + r.txt + " [" + ST_R[stOf(r)] + (r.gen ? ", tous les JEUX" : "") + "]" + (r.img ? " [image jointe]" : ""); }).join("\n"); copyOut(tx, this, cpHost); } }, "Copier tout"), " ", h("button", { class: "sec", onclick: function () { var tx = rl.map(function (r) { return hh(r.at) + " · " + r.table + " " + r.nom + " · " + (SC_R[r.scope || "jeu"]) + " " + (r.jeu || "?") + (r.page ? " p." + r.page : "") + " · " + r.kind + " · " + r.txt + " [" + ST_R[stOf(r)] + (r.gen ? ", tous les JEUX" : "") + "]" + (r.img ? " [image jointe]" : ""); }).join("\n"); dl("signalements-" + G.code + ".txt", tx); } }, "Télécharger tout (.txt)"), cpHost,
+          h("button", { class: "sec", onclick: function () { var tx = rl.map(function (r) { return hh(r.at) + " · " + r.table + " " + r.nom + " · " + (SC_R[r.scope || "jeu"]) + " " + (r.jeu || "?") + (r.page ? " p." + r.page : "") + " · " + r.kind + " · " + r.txt + " [" + ST_R[stOf(r)] + (r.gen ? ", toutes les Questions" : "") + "]" + (r.img ? " [image jointe]" : ""); }).join("\n"); copyOut(tx, this, cpHost); } }, "Copier tout"), " ", h("button", { class: "sec", onclick: function () { var tx = rl.map(function (r) { return hh(r.at) + " · " + r.table + " " + r.nom + " · " + (SC_R[r.scope || "jeu"]) + " " + (r.jeu || "?") + (r.page ? " p." + r.page : "") + " · " + r.kind + " · " + r.txt + " [" + ST_R[stOf(r)] + (r.gen ? ", toutes les Questions" : "") + "]" + (r.img ? " [image jointe]" : ""); }).join("\n"); dl("signalements-" + G.code + ".txt", tx); } }, "Télécharger tout (.txt)"), cpHost,
           order.length ? h("table", {}, h("tr", {}, ["Heure", "Qui", "Périmètre", "Type", "Message", "Statut"].map(function (c) { return h("th", {}, c); })), order.map(function (k) { var g = groups[k], r = g.first, s0 = stOf(r);
             return h("tr", {}, h("td", {}, hh(r.at)), h("td", {}, g.all.length > 1 ? g.all.length + " joueurs" : r.nom + " (" + r.table + ")"), h("td", {}, (SC_R[r.scope || "jeu"]) + (r.jeu ? " " + r.jeu : "") + (r.page ? " · p. " + r.page : "")), h("td", {}, r.kind), h("td", { style: "white-space:pre-wrap" }, r.txt, r.img ? h("div", {}, h("img", { src: r.img, alt: "Image jointe", style: "max-width:140px;max-height:100px;border:1px solid #b9c4e8;border-radius:6px;cursor:zoom-in;margin-top:4px", onclick: function () { var big = this.style.maxWidth === "100%"; this.style.maxWidth = big ? "140px" : "100%"; this.style.maxHeight = big ? "100px" : "none"; } })) : null),
               h("td", {}, h("b", {}, ST_R[s0]), h("br"), s0 === "a_approuver" ? [h("button", { class: "ok", onclick: function () { setSt(g, "approuve"); } }, "Approuver"), h("button", { class: "sec", onclick: function () { setSt(g, "rejete"); } }, "Rejeter")] : s0 === "approuve" ? h("button", { class: "sec", onclick: function () { setSt(g, "traite"); } }, "Marquer traité") : null,
-                h("label", { style: "display:block;font-size:.8rem" }, h("input", { type: "checkbox", style: "width:auto", checked: !!r.gen, onchange: function (e) { g.all.forEach(function (x) { x.gen = e.target.checked; }); dirty = true; } }), " À tous les JEUX")));
+                h("label", { style: "display:block;font-size:.8rem" }, h("input", { type: "checkbox", style: "width:auto", checked: !!r.gen, onchange: function (e) { g.all.forEach(function (x) { x.gen = e.target.checked; }); dirty = true; } }), " À toutes les Questions")));
           })) : h("p", { class: "meta" }, "Aucun signalement pour l'instant.")));
         (function () {
           var tk = h("select", {}, ["Énoncé ou consigne erronée", "Correction ou points injustes", "Problème d'affichage ou bouton qui ne marche pas", "Connexion", "Idée d'amélioration", "Autre"].map(function (k) { return h("option", { value: k }, k); }));
-          var tsc = h("select", {}, [["jeu", "Ce JEU"], ["page", "Une page du support projeté"], ["outil", "Un outil"], ["appli", "L'application"], ["cours", "Le cours en général"]].map(function (k) { return h("option", { value: k[0] }, k[1]); }));
+          var tsc = h("select", {}, [["jeu", "Cette Question"], ["page", "Une page du support projeté"], ["outil", "Un outil"], ["appli", "L'application"], ["cours", "Le cours en général"]].map(function (k) { return h("option", { value: k[0] }, k[1]); }));
           var tpg = h("input", { placeholder: "N° de page du support (facultatif)", inputmode: "numeric", maxlength: 4 }), ttx = h("textarea", { rows: 3, maxlength: 600, placeholder: "Votre remarque ou idée (600 signes)" }), tst = h("p", { class: "meta" });
-          detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Ajouter un signalement (enseignant)"), h("p", { class: "meta" }, "Rejoint le même backlog, avec le JEU ouvert (" + G.jeux[0] + ")."), tsc, tpg, tk, ttx,
+          detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Ajouter un signalement (enseignant)"), h("p", { class: "meta" }, "Rejoint le même backlog, avec la Question ouverte (" + G.jeux[0] + ")."), tsc, tpg, tk, ttx,
             h("button", { class: "ok", onclick: function () { if (!ttx.value.trim()) { tst.textContent = "Écrivez quelques mots."; return; } C.act(G, "prof", { t: "report", prof: 1, kind: tk.value, txt: ttx.value.trim(), jeu: G.jeux[0], scope: tsc.value, page: tpg.value.trim(), qid: "prof:" + Date.now() }, now()); ttx.value = ""; dirty = true; lastSig = ""; refresh(); } }, "Ajouter au backlog"), tst));
           var rst = h("p", { class: "meta" }, "Chaque signalement reçu est aussi archivé sur le relais (texte seul, sans image). Ce bouton rapatrie ceux qui manquent dans cette tour, par exemple après un changement de navigateur.");
           detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Archive sur le relais"), rst, h("button", { class: "sec", onclick: function () { relaisRelire(rst); } }, "Relire les signalements depuis le relais")));
@@ -795,24 +833,24 @@
         var psel = h("select", { style: "max-width:420px", onchange: function () { pj = psel.value; lastSig = ""; refresh(); } }, Object.keys(D.jeux).map(function (k) { var o = h("option", { value: k }, k + " · " + D.jeux[k].titre); if (k === pj) o.selected = true; return o; }));
         var prows = []; Object.keys(G.players).forEach(function (sid) { var pl = G.players[sid]; pl.res.forEach(function (r) { if (r.jeu === pj) prows.push({ sid: sid, pl: pl, r: r }); }); });
         prows.sort(function (a, b) { return a.pl.table < b.pl.table ? -1 : a.pl.table > b.pl.table ? 1 : a.pl.nom < b.pl.nom ? -1 : 1; });
-        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Saisies des joueurs sur ce JEU : " + prows.length + " sur " + Object.keys(G.players).length + " joueurs"), h("p", { class: "meta" }, "JEU : "), psel, h("p", { class: "meta" }, "Lisez la saisie ; si l'application s'est trompée ou si le fond doit être jugé (textes libres), corrigez les points avec les boutons 0 à 3."),
-          prows.length ? h("table", {}, h("tr", {}, ["Table", "Joueur", "Points", "Saisie", "Corriger"].map(function (c) { return h("th", {}, c); })), prows.map(function (x) { return h("tr", {}, h("td", {}, x.pl.table), h("td", {}, x.pl.nom), h("td", {}, String(x.r.pts)), h("td", { style: "white-space:pre-wrap;font-size:13px;max-width:560px" }, x.r.txt || "(JEU déclaratif ou pas de saisie)"), h("td", {}, [0, 1, 2, 3].map(function (v) { return h("button", { class: v === x.r.pts ? "" : "sec jx-mini", onclick: function () { C.fixJeu(G, x.sid, pj, v, now()); dirty = true; lastSig = ""; refresh(); } }, String(v)); }))); })) : h("p", { class: "meta" }, "Aucune production pour ce JEU pour l'instant.")));
+        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Saisies des joueurs sur cette Question : " + prows.length + " sur " + Object.keys(G.players).length + " joueurs"), h("p", { class: "meta" }, "Question : "), psel, h("p", { class: "meta" }, "Lisez la saisie ; si l'application s'est trompée ou si le fond doit être jugé (textes libres), corrigez les points avec les boutons 0 à 3."),
+          prows.length ? h("table", {}, h("tr", {}, ["Table", "Joueur", "Points", "Saisie", "Corriger"].map(function (c) { return h("th", {}, c); })), prows.map(function (x) { return h("tr", {}, h("td", {}, x.pl.table), h("td", {}, x.pl.nom), h("td", {}, String(x.r.pts)), h("td", { style: "white-space:pre-wrap;font-size:13px;max-width:560px" }, x.r.txt || "(Question déclaratif ou pas de saisie)"), h("td", {}, [0, 1, 2, 3].map(function (v) { return h("button", { class: v === x.r.pts ? "" : "sec jx-mini", onclick: function () { C.fixJeu(G, x.sid, pj, v, now()); dirty = true; lastSig = ""; refresh(); } }, String(v)); }))); })) : h("p", { class: "meta" }, "Aucune production pour cette Question pour l'instant.")));
       }
       if (tab === "ppt") {
-        var modeSel = h("select", { style: "max-width:420px", onchange: function () { ppt.mode = modeSel.value; LSset("j-ppt", ppt); pp.pend = null; listen(); refresh(); } }, [["auto", "Automatique (recommandé) : la diapositive d'un JEU placé après le JEU actuel l'ouvre toute seule"], ["ask", "Avec confirmation : un bouton « Ouvrir le JEU n » apparaît, rien ne s'ouvre sans votre clic"], ["off", "Désactivée"]].map(function (m) { var o = h("option", { value: m[0] }, m[1]); if (m[0] === ppt.mode) o.selected = true; return o; }));
+        var modeSel = h("select", { style: "max-width:420px", onchange: function () { ppt.mode = modeSel.value; LSset("j-ppt", ppt); pp.pend = null; listen(); refresh(); } }, [["auto", "Automatique (recommandé) : la diapositive d'une Question placé après la Question actuel l'ouvre toute seule"], ["ask", "Avec confirmation : un bouton « Ouvrir la Question n » apparaît, rien ne s'ouvre sans votre clic"], ["off", "Désactivée"]].map(function (m) { var o = h("option", { value: m[0] }, m[1]); if (m[0] === ppt.mode) o.selected = true; return o; }));
         var jsel = h("select", { style: "max-width:420px" }, Object.keys(D.jeux).map(function (k) { var o = h("option", { value: k }, k + " · " + D.jeux[k].titre); if (k === G.jeux[0]) o.selected = true; return o; }));
         var key = h("input", { value: ppt.topic, style: "max-width:320px" });
         detEl.appendChild(h("div", { class: "card" }, h("h2", {}, "Liaison PowerPoint"),
-          h("p", {}, "Quand vous arrivez, en diaporama, sur la diapositive d'énoncé d'un JEU, la tour ouvre ce JEU et place toutes les tables dessus : les écrans des joueurs affichent sa fiche, cette vue et la vue projetée le suivent. Une table au milieu d'une carte la termine d'abord. Un JEU non joué est sauté : ni point, ni pénalité. Les diapositives d'énoncé des 45 JEUX et les 4 questions du nuage de mots portent une étiquette invisible (ROUTE_JEU) : rien à modifier jeu par jeu."),
-          h("p", {}, h("b", {}, "État : "), ({ ok: "la tour écoute (relais Cloudflare : " + (pp.rl === "ok" ? "joignable" : "indisponible") + " · secours ntfy : " + (pp.nt === "ok" ? "joignable" : "indisponible") + ").", err: "relais et secours injoignables (réseau ou pare-feu). Utilisez le secours manuel ci-dessous.", off: "liaison désactivée." }[pp.st] || "connexion en cours…"), pp.last ? " Dernier signal : " + (pp.last.kind === "TEST" ? "test" : (/^10[1-4]$/.test(pp.last.jeu) ? "nuage de mots, question " + (pp.last.jeu - 100) : "JEU " + pp.last.jeu) + ", diapositive " + pp.last.slide) + " à " + new Date(pp.last.at).toLocaleTimeString("fr-FR") + "." : " Aucun signal reçu pour l'instant."),
-          h("p", {}, h("b", {}, "Mode : "), modeSel), h("p", { class: "meta" }, "Retour en arrière : revenir sur la diapositive d'un JEU déjà passé ne le relance pas ; un bouton « Ouvrir le JEU n » apparaît en haut de la tour.")));
-        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Secours manuel (Mac, macros bloquées, relais indisponible)"), h("p", {}, "Je suis au JEU n° ", jsel, " ", h("button", { onclick: function () { openJeu(jsel.value, "JEU " + jsel.value + " ouvert à la main."); } }, "Ouvrir ce JEU"))));
+          h("p", {}, "Quand vous arrivez, en diaporama, sur la diapositive d'énoncé d'une Question, la tour ouvre cette Question et place toutes les tables dessus : les écrans des joueurs affichent sa fiche, cette vue et la vue projetée le suivent. Une table au milieu d'une carte la termine d'abord. Une Question non joué est sauté : ni point, ni pénalité. Les diapositives d'énoncé des 45 Questions et les 4 questions du nuage de mots portent une étiquette invisible (ROUTE_JEU) : rien à modifier jeu par jeu."),
+          h("p", {}, h("b", {}, "État : "), ({ ok: "la tour écoute (relais Cloudflare : " + (pp.rl === "ok" ? "joignable" : "indisponible") + " · secours ntfy : " + (pp.nt === "ok" ? "joignable" : "indisponible") + ").", err: "relais et secours injoignables (réseau ou pare-feu). Utilisez le secours manuel ci-dessous.", off: "liaison désactivée." }[pp.st] || "connexion en cours…"), pp.last ? " Dernier signal : " + (pp.last.kind === "TEST" ? "test" : (/^10[1-4]$/.test(pp.last.jeu) ? "nuage de mots, question " + (pp.last.jeu - 100) : "Question " + pp.last.jeu) + ", diapositive " + pp.last.slide) + " à " + new Date(pp.last.at).toLocaleTimeString("fr-FR") + "." : " Aucun signal reçu pour l'instant."),
+          h("p", {}, h("b", {}, "Mode : "), modeSel), h("p", { class: "meta" }, "Retour en arrière : revenir sur la diapositive d'une Question déjà passé ne le relance pas ; un bouton « Ouvrir la Question n » apparaît en haut de la tour.")));
+        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Secours manuel (Mac, macros bloquées, relais indisponible)"), h("p", {}, "Je suis à la Question n° ", jsel, " ", h("button", { onclick: function () { openJeu(jsel.value, "Question " + jsel.value + " ouvert à la main."); } }, "Ouvrir cette Question"))));
         detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Installation sous Windows (une seule fois par ordinateur)"),
           h("ol", {}, ["Installez le complément JeuxLive.ppam (le même que pour les autres jeux en direct) : Fichier, Options, Compléments, Atteindre…, Ajouter, puis cochez-le. Il se charge ensuite tout seul à chaque ouverture de PowerPoint.", "Aucune clé à coller dans PowerPoint : le support v25 porte déjà sa clé. Sur le PC de cours, ouvrez une fois le lien de la tour fourni avec la livraison (adresse de l'application suivie de ?cle=…) : la clé est mémorisée dans le navigateur.", "Essai : Alt+F8 (ou la fenêtre Exécution, voir le README), TesterPlateau, puis vérifiez la tour. Cette page doit afficher « Signal de test reçu ».", "Ensuite, rien à faire : lancez le diaporama du support (aucun fichier .pptm, aucun import de macro), la tour suit les diapositives."].map(function (x) { return h("li", {}, x); })),
-          h("p", { class: "meta" }, "Le complément envoie le numéro du JEU au relais Cloudflare (voie principale) et à ntfy.sh (secours). Aucune modification n'est à faire dans les JEUX eux-mêmes. Le complément n'a pas encore été essayé sous PowerPoint : faites l'essai TesterPlateau avant le premier cours.")));
+          h("p", { class: "meta" }, "Le complément envoie le numéro de la Question au relais Cloudflare (voie principale) et à ntfy.sh (secours). Aucune modification n'est à faire dans les Questions elles-mêmes. Le complément n'a pas encore été essayé sous PowerPoint : faites l'essai TesterPlateau avant le premier cours.")));
         detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Clé de liaison"), h("p", { class: "meta" }, "La clé est propre à ce navigateur et reste la même d'un cours à l'autre. Sur un autre ordinateur, collez ici la clé d'origine affichée ci-dessous : copiez-la, puis collez-la dans ConfigurerCle sur l\'autre ordinateur."),
           key, " ", h("button", { class: "sec", onclick: function () { var v = key.value.trim(); if (!/^[A-Za-z0-9_-]{8,64}$/.test(v)) return alert("Clé invalide : 8 à 64 lettres, chiffres ou tirets."); ppt.topic = v; LSset("j-ppt", ppt); listen(); refresh(); } }, "Enregistrer la clé"),
-          h("p", { class: "meta" }, "Seul le numéro du JEU et celui de la diapositive transitent par le relais (Cloudflare, ntfy.sh en secours) : aucun nom, aucune réponse d'étudiant.")));
+          h("p", { class: "meta" }, "Seul le numéro de la Question et celui de la diapositive transitent par le relais (Cloudflare, ntfy.sh en secours) : aucun nom, aucune réponse d'étudiant.")));
       }
       if (tab === "err") { var er = Object.keys(S.err).sort(function (a, b) { return S.err[b] - S.err[a]; }).slice(0, 8); detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Critères les plus souvent manqués"), er.length ? h("ol", {}, er.map(function (k) { return h("li", {}, k + " : " + S.err[k] + " fois"); })) : h("p", { class: "meta" }, "Pas encore de données."))); }
       if (tab === "eng") { var tot = S.expected || 1, rs = S.resp.length ? S.resp.reduce(function (a, b) { return a + b; }, 0) / S.resp.length : 0; detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Engagement"), h("p", {}, "Réponses envoyées : " + S.answered + " sur " + S.expected + " attendues (" + pct(S.answered / tot) + ")."), h("p", {}, "Temps de réponse moyen : " + (rs ? Math.round(rs / 1000) + " s" : "—") + "."), h("p", {}, "Joueurs hors ligne : " + S.players.filter(function (p) { return !p.online; }).length + " sur " + S.players.length + "."))); }
@@ -873,9 +911,9 @@
       var it = list[ix], c = it.c, j = D.jeux[it.jeu], n = list.filter(function (x) { return x.jeu === it.jeu; }), pos = n.indexOf(it) + 1;
       box.innerHTML = "";
       var cb = h("input", { type: "checkbox", style: "width:auto" }); cb.checked = sync; cb.addEventListener("change", function () { sync = cb.checked; if (sync) pushJeu(); showInfo(); });
-      box.appendChild(h("div", { class: "warn" }, "Mode test : les réponses attendues sont affichées. Aucune carte n'est envoyée aux joueurs ; seul le jeu choisi peut l'être. Les 45 JEUX sont parcourus."));
+      box.appendChild(h("div", { class: "warn" }, "Mode test : les réponses attendues sont affichées. Aucune carte n'est envoyée aux joueurs ; seul le jeu choisi peut l'être. Les 45 Questions sont parcourus."));
       box.appendChild(h("label", { style: "display:block;margin:6px 0" }, cb, " Synchroniser la partie : changer de jeu ici change le jeu des joueurs"), info); showInfo();
-      box.appendChild(h("h1", {}, "JEU " + it.jeu + " · " + j.titre)); box.appendChild(h("p", { class: "meta" }, "Zone " + j.zone + " · carte " + pos + " / " + n.length + (c.extra ? " · carte supplémentaire" : "") + " · type " + c.t + " · " + (ix + 1) + " / " + list.length + " au total"));
+      box.appendChild(h("h1", {}, "Question " + it.jeu + " · " + j.titre)); box.appendChild(h("p", { class: "meta" }, "Zone " + j.zone + " · carte " + pos + " / " + n.length + (c.extra ? " · carte supplémentaire" : "") + " · type " + c.t + " · " + (ix + 1) + " / " + list.length + " au total"));
       box.appendChild(answerEl(c));
       box.appendChild(h("p", { class: "meta" }, "Flèches du clavier : ← → pour les cartes, haut/bas pour les jeux. ", h("a", { href: "#/tour" }, "Tour de contrôle")));
     }
@@ -897,7 +935,7 @@
       D.outils.forEach(function (o) {
         var a = o.aide, sel = st[o.id] || "";
         function mark(v) { st[o.id] = v; save(); if (ctl) try { ctl.postMessage({ t: "tool", tool: o.id, off: v === "ko" }); } catch (e) {} draw(); }
-        rows.appendChild(h("div", { class: "card", style: "border-left:6px solid " + (sel === "ok" ? "#2E9E6B" : sel === "ko" ? "#C0392B" : "#bbb") }, h("b", {}, "JEU " + o.jeu + " · " + o.nom), h("p", { class: "meta" }, o.tache),
+        rows.appendChild(h("div", { class: "card", style: "border-left:6px solid " + (sel === "ok" ? "#2E9E6B" : sel === "ko" ? "#C0392B" : "#bbb") }, h("b", {}, "Question " + o.jeu + " · " + o.nom), h("p", { class: "meta" }, o.tache),
           h("p", {}, h("a", { href: o.url, target: "_blank", rel: "noopener", class: "btn" }, "Ouvrir " + o.nom + " ↗"), " ", a.boutons.slice(1).map(function (b) { return h("a", { href: b[1], target: "_blank", rel: "noopener", class: "btn sec", style: "margin-left:4px" }, b[0] + " ↗"); })),
           h("p", {}, h("button", { class: sel === "ok" ? "ok" : "sec", onclick: function () { mark("ok"); } }, "✓ Accessible"), h("button", { class: sel === "ko" ? "r" : "sec", onclick: function () { mark("ko"); } }, "✗ Bloqué"), h("small", { class: "meta" }, sel === "ko" ? " Cet outil sera proposé à la désactivation dans la tour." : ""))));
       });
@@ -929,16 +967,19 @@
     net = hostNet(code, onmsg, function () {}, true);
     var flush = setInterval(function () { if (dead) return; C.tick(G, now()); if (dirty) { push(); dirty = false; } else if (Math.floor(now() / 1000) % 5 === 0) push(); }, 1000);
     onLeave(function () { dead = true; clearInterval(flush); if (net) net.close(); });
-    var me = { sid: rid(), nom: "Enseignant", table: "T1", code: code, local: true };
+    var me = { sid: rid(), nom: "Enseignant", table: "T1", code: code, local: true, preview: true };
+    C.join(G, { sid: me.sid, nom: "Aperçu joueur", table: "T1" }, now());
+    var flushP = setInterval(function () { if (G.players[me.sid]) G.players[me.sid].last = now(); }, 2000); onLeave(function () { clearInterval(flushP); });
     MK = "j-me-simu"; play(me);
     var sel = h("select", { style: "max-width:360px" }, Object.keys(D.jeux).sort(function (a, b) { return a - b; }).map(function (k) { var o = h("option", { value: k }, k + " · " + D.jeux[k].titre); if (k === k0) o.selected = true; return o; }));
     var cor = h("div", {}), shown = false;
-    var bar = h("div", { class: "card", style: "background:#FFF6E0;border:2px solid #E9A400" }, h("b", {}, "Simulation joueur (enseignant)"), h("p", { class: "meta" }, "Vous voyez l'écran exact des joueurs, sur une table privée : rien n'est envoyé aux étudiants, rien n'est compté dans la partie. Les cases à effet (Aléa, Outil, Piège, Duel, Relecture) se jouent comme en vrai ; un duel sans adversaire se joue contre la tour."),
-      h("div", {}, sel, " ", h("button", { onclick: function () { C.setJeu(G, sel.value, now()); dirty = true; if (shown) showCor(); } }, "Ouvrir ce JEU"), " ", h("button", { class: "sec", onclick: function () { shown = !shown; if (shown) showCor(); else cor.innerHTML = ""; } }, "Afficher / masquer le corrigé")), cor);
-    function showCor() { cor.innerHTML = ""; var J = D.jeux[sel.value], cs = J.cartes.filter(function (c) { return !c.extra; }); cor.appendChild(h("p", { class: "meta" }, "Corrigé du JEU " + sel.value + " : à ne pas projeter.")); cs.forEach(function (c, i) { cor.appendChild(h("p", { class: "meta" }, "Carte " + (i + 1) + " / " + cs.length)); cor.appendChild(answerEl(c)); }); }
+    var bar = h("div", { class: "card", style: "background:#FFF6E0;border:2px solid #E9A400" }, h("b", {}, "Aperçu joueur · non compté"), h("p", { class: "meta" }, "Vous voyez l'écran exact des joueurs, sur une table privée : rien n'est envoyé au relais ni aux étudiants, rien n'est compté dans la partie (ni point, ni classement, ni liste des joueurs). Les cases à effet (Aléa, Outil, Piège, Duel, Relecture) se jouent comme en vrai ; un duel sans adversaire se joue contre la tour."),
+      h("div", {}, sel, " ", h("button", { onclick: function () { C.setJeu(G, sel.value, now()); dirty = true; if (shown) showCor(); } }, "Ouvrir cette Question"), " ", h("button", { class: "sec", onclick: function () { shown = !shown; if (shown) showCor(); else cor.innerHTML = ""; } }, "Afficher / masquer le corrigé")), cor);
+    function showCor() { cor.innerHTML = ""; var J = D.jeux[sel.value], cs = J.cartes.filter(function (c) { return !c.extra; }); cor.appendChild(h("p", { class: "meta" }, "Corrigé de la Question " + sel.value + " : à ne pas projeter.")); cs.forEach(function (c, i) { cor.appendChild(h("p", { class: "meta" }, "Carte " + (i + 1) + " / " + cs.length)); cor.appendChild(answerEl(c)); }); }
     sel.addEventListener("change", function () { if (shown) showCor(); });
     var root = document.getElementById("app"); root.insertBefore(bar, root.firstChild);
   }
-  window.J51 = { route: function (a) { if (a === "simu") return simuPage(); if (a === "outils-test") return towerGate(toolsTestPage); if (a === "tour") return towerGate(); if (a === "projection") return towerGate(projPage); if (a === "test") return towerGate(testPage); return joinPage(); } };
+  function titre(t) { try { document.title = t + " · Communication professionnelle"; } catch (e) {} }
+  window.J51 = { route: function (a) { if (a === "simu") { titre("JOUEUR · aperçu joueur · non compté"); return simuPage(); } if (a === "outils-test") { titre("TDC · test des outils"); return towerGate(toolsTestPage); } if (a === "tour") { titre("TDC · tour de contrôle"); return towerGate(); } if (a === "projection") { titre("PROJECTION · vue projetée"); return towerGate(projPage); } if (a === "test") { titre("TDC · mode test"); return towerGate(testPage); } titre("JOUEUR"); return joinPage(); } };
   var hs = location.hash || ""; if (/^#\/(j|tour|projection|test|outils-test|simu)(\?|\/|$)/.test(hs)) window.dispatchEvent(new Event("hashchange"));
 })();
