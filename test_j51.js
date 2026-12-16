@@ -1,5 +1,5 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tests de la logique tables/joueurs : 45 JEU, un pion par table, points, jauges, maîtrise. */
-var fs = require("fs"), vm = require("vm"); global.window = {}; vm.runInThisContext(fs.readFileSync("plateau-data.js", "utf8"));
+var fs = require("fs"), vm = require("vm"); global.window = {}; vm.runInThisContext(require("./test_source.js"));
 var PE = require("./plateau-engine.js"); global.window.PEngine = PE; var J = require("./jeu51-core.js"); J.setData(window.PLATEAU_DATA);
 var D = window.PLATEAU_DATA, n = 0; function ok(c, m) { n++; if (!c) { console.log("FAIL", m); process.exitCode = 1; } } function eq(a, b, m) { ok(JSON.stringify(a) === JSON.stringify(b), m + " : " + JSON.stringify(a) + " ≠ " + JSON.stringify(b)); }
 var NOW = 1000;
@@ -108,3 +108,10 @@ console.log(process.exitCode ? "ÉCHECS" : "logique tables/joueurs : " + n + " v
   J.join(G, { sid: "av2", nom: "Max", table: "T1", av: "<script>" }, NOW); ok(G.players.av2.av === null, "avatar inconnu refusé");
   J.join(G, { sid: "av3", nom: "zoé", table: "T1", av: "🐙" }, NOW); ok(G.players.av1.av === "🐙" && !G.players.av3, "reconnexion : même joueur, avatar mis à jour"); ok(J.AVATARS.length === 8, "8 avatars"); })();
 console.log("avatars : vérifications ajoutées");
+// règle 38 : le corrigé est envoyé aux joueurs par la tour (jamais lu dans les données publiques)
+(function () { var G = game(2, 1), T = G.tables.T1; ok(play(G, "T1", 3), "carte jouée");
+  var s = J.snapshot(G, "s10", NOW + 5); ok(s.table.last && typeof s.table.last.corr === "string" && s.table.last.expl !== undefined, "snapshot : corrigé et réponse attendue présents dans le dernier résultat");
+  ok(!!D.jeux[T.last.jeu].cartes[0] && T.last.corr !== undefined, "résultat : corr renseigné");
+  var p = G.players.s10; p.pend = { k: "piege", at: NOW, card: { jeu: "P", id: D.pieges.cartes[0].id } }; J.act(G, "s10", { t: "pans", ans: D.pieges.cartes[0].ok }, NOW);
+  var s2 = J.snapshot(G, "s10", NOW + 6); ok(s2.me.pieg && s2.me.pieg.pts === 3 && s2.me.pieg.corr && s2.me.pieg.expl, "piège : points, réponse attendue et corrigé envoyés au joueur");
+  console.log("corrigés envoyés par la tour : vérifications ajoutées"); })();

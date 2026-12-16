@@ -3,6 +3,14 @@
 (function (root) {
   "use strict";
   function norm(s) { return String(s || ""); }
+  /* Texte de la réponse attendue (tour de contrôle et corrigé envoyé aux joueurs). */
+  function correctText(c) {
+    if (c.t === "choix") return c.opts[c.ok];
+    if (c.t === "multi") return c.oks.map(function (i) { return c.opts[i]; }).join(" ; ");
+    if (c.t === "assoc") return c.items.map(function (it) { return it.txt + " → " + c.labels[it.ok]; }).join(" ; ");
+    if (c.t === "trous") return c.slots.map(function (sl) { return sl.lab + " : " + sl.opts[sl.ok]; }).join(" ; ");
+    return c.modele || "";
+  }
   function seedRand(seed) { var x = 0; seed = String(seed); for (var i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) >>> 0; return function () { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
   function shuffle(a, seed) { var r = seedRand(seed), b = a.slice(); for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
   /* Note une réponse (0 à 3 points).
@@ -136,6 +144,7 @@
     if (card.t === "trous") return card.slots.map(function (s, si) { return shuffle(s.opts.map(function (o, i) { return i; }), seed + ":t" + si); });
     if (card.t === "saisie") return card.champs.map(function (f, fi) { return f.opts && !f.fix ? shuffle(f.opts.map(function (o, i) { return i; }), seed + ":s" + fi) : f.opts ? f.opts.map(function (o, i) { return i; }) : null; });
     if (card.t === "assoc") {
+      if (card.items.length && card.items[0].ok === undefined) return shuffle(card.items.map(function (it, i) { return i; }), seed + ":a");   /* joueur : sans clés */
       n = card.items.length; ix = card.items.map(function (it, i) { return i; });
       for (;;) {
         var o = shuffle(ix, seed + ":a" + k), sorted = true, fixed = 0;
@@ -147,6 +156,6 @@
     }
     return null;
   }
-  var api = { modelAnswer: modelAnswer, saisieText: saisieText, expTxt: expTxt, checkField: checkField, score: score, move: move, betDelta: betDelta, advance: advance, pickCard: pickCard, shuffle: shuffle, displayOrder: displayOrder, seedRand: seedRand };
+  var api = { correctText: correctText, modelAnswer: modelAnswer, saisieText: saisieText, expTxt: expTxt, checkField: checkField, score: score, move: move, betDelta: betDelta, advance: advance, pickCard: pickCard, shuffle: shuffle, displayOrder: displayOrder, seedRand: seedRand };
   if (typeof module !== "undefined") module.exports = api; else root.PEngine = api;
 })(typeof window !== "undefined" ? window : this);
