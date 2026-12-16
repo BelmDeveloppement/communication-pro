@@ -1,3 +1,4 @@
+// © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.
 const E = require("./engine.js"); const fs = require("fs");
 const D = JSON.parse(fs.readFileSync("../out/data.json", "utf8"));
 let ok = 0; function check(c, m) { if (!c) { console.log("ÉCHEC:", m); process.exitCode = 1; } else ok++; }

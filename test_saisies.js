@@ -1,5 +1,5 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tests des cartes « saisie » des 45 JEUX. */
-var fs = require("fs"), vm = require("vm"); global.window = {}; vm.runInThisContext(fs.readFileSync("plateau-data.js", "utf8"));
+var fs = require("fs"), vm = require("vm"); global.window = {}; vm.runInThisContext(require("./test_source.js"));
 var PE = require("./plateau-engine.js"), D = window.PLATEAU_DATA, n = 0, bad = 0;
 function ok(c, m) { n++; if (!c) { bad++; console.log("FAIL", m); process.exitCode = 1; } }
 var junk = { sel: -1, multi: [], liste: null, paires: [], num: "0", txt: "azerty qsdfg wxcvb hjklm poiuy", url: "pas une adresse", info: "" };

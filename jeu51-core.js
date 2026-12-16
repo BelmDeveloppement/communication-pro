@@ -16,7 +16,7 @@
 
   function newGame(cfg) {
     cfg = cfg || {};
-    return { v: 3, gid: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), extra: false, n2: true, help: {}, broken: {}, off: {}, sujets: {}, nudge: {}, code: (cfg.code || "ROUTE").toUpperCase(), jeux: cfg.jeux || ["1"], min: cfg.min || 480, status: "lobby", start: 0, end: 0, tables: {}, players: {}, log: [], arbit: [] };
+    return { v: 3, gid: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), extra: false, n2: true, help: {}, broken: {}, off: {}, sujets: {}, nudge: {}, code: (cfg.code || "ROUTES").toUpperCase(), jeux: cfg.jeux || ["1"], min: cfg.min || 480, status: "lobby", start: 0, end: 0, tables: {}, players: {}, log: [], arbit: [] };
   }
   function tid(n) { var k = parseInt(String(n).replace(/\D/g, ""), 10); return k >= 1 && k <= MAXT ? "T" + k : null; }
   function tableOf(G, t) { return G.tables[t] || (G.tables[t] = { id: t, players: [], round: 0, seen: {}, cur: null, last: null, pos: G.status === "play" ? startPos(G) : 0, bonus: 0, zs: {}, skip: {}, done: false }); }
@@ -219,7 +219,7 @@
     T.pos = to; act.forEach(function (p) { p.pos = to; res[p.sid].to = to; res[p.sid].final = to; res[p.sid].mv = to - from; });
     if (D.cases[to] && D.cases[to].type === "exam") { T.done = true; T.players.forEach(function (s) { G.players[s].done = true; G.players[s].pos = to; }); }
     (T.seen[cur.jeu] = T.seen[cur.jeu] || []).push(cur.id); (T.played = T.played || {})[cur.jeu] = true; if (T.skip) delete T.skip[cur.jeu]; act.forEach(function (p) { if (p.skip) delete p.skip[cur.jeu]; });
-    T.last = { round: rd, jeu: cur.jeu, id: cur.id, res: res, at: now, zone: z, gauge: gaugeLvl(T, z, T.players.length), bonus: solid, from: from, to: to, path: path, tscore: tableScore(G, T) }; T.cur = null; T.round++;
+    T.last = { round: rd, jeu: cur.jeu, id: cur.id, corr: PE.correctText(card), expl: card.expl || "", res: res, at: now, zone: z, gauge: gaugeLvl(T, z, T.players.length), bonus: solid, from: from, to: to, path: path, tscore: tableScore(G, T) }; T.cur = null; T.round++;
     if (T.jump && !T.done) { var jk = T.jump; delete T.jump; if (moveTable(G, T, jk, now)) { T.last.to = T.pos; T.last.jump = jk; act.forEach(function (p) { res[p.sid].to = res[p.sid].final = T.pos; res[p.sid].mv = T.pos - from; res[p.sid].jump = jk; }); } }
     else delete T.jump;
     return true;
@@ -270,6 +270,7 @@
     var p = G.players[sid]; if (!p || !p.pend || p.pend.k !== "piege") return false;
     var c = cardOf("P", p.pend.card.id), r = PE.score(c, ans); p.trapN++;
     if (r.pts >= 2) { p.trapOk++; say(G, p, "Piège évité", now); } else { pt(G, p, -1); say(G, p, "Piège : −1 point", now); }
+    p.trapLast = { n: p.trapN, pts: r.pts, corr: PE.correctText(c), expl: c.expl || "" };
     p.pend = null; return { pts: r.pts };
   }
   function actDuel(G, sid, ans, now) {
@@ -418,12 +419,12 @@
   function snapshot(G, sid, now) {
     var p = G.players[sid]; if (!p) return null; var T = G.tables[p.table], tr = tireur(G, T, now);
     return { t: "snap", now: now, gid: G.gid, code: G.code, off: Object.keys(G.off), rd: readState(G, p), nudge: G.nudge[sid] || 0, status: G.status, end: G.end, min: G.min, jeux: G.jeux, gate: D.caps.gate, max: D.caps.max, tpos: T.pos, here: jeuHere(T), tdone: !!T.done, tscore: tableScore(G, T), gauges: Object.keys(D.zones).map(function (z) { return { z: z, lvl: gaugeLvl(T, z, T.players.length) }; }), mast: G.status === "ended" || T.done ? masteryAll(p) : null,
-      me: { wq: G.wq || null, wmine: G.wq ? (((G.words || {})[G.wq] || {})[sid] || []) : [], fiche27: ficheOf(G, p, "27"), rec: recOfAll(G, p), sujet: p.sujet || null, sujetRes: p.sujetRes || null, sid: sid, nom: p.nom, table: p.table, col: p.col, ci: p.ci, pos: p.pos, score: p.score, done: p.done, tools: p.tools, pend: pendView(G, p, now), notes: (p.notes || []).slice(0, 3), bets: p.bets, betsWon: p.betsWon },
+      me: { pieg: p.trapLast || null, wq: G.wq || null, wmine: G.wq ? (((G.words || {})[G.wq] || {})[sid] || []) : [], fiche27: ficheOf(G, p, "27"), rec: recOfAll(G, p), sujet: p.sujet || null, sujetRes: p.sujetRes || null, sid: sid, nom: p.nom, table: p.table, col: p.col, ci: p.ci, pos: p.pos, score: p.score, done: p.done, tools: p.tools, pend: pendView(G, p, now), notes: (p.notes || []).slice(0, 3), bets: p.bets, betsWon: p.betsWon },
       sujets: sujetsView(G), canDraw: canDraw(G, sid, now), played: false, lim: lim(G), wait: !playable(G, T) && !T.done, tireur: tr ? tr.nom : null,
       table: { id: T.id, round: T.round, jumped: T.jumped || null,
         players: T.players.map(function (s) { var q = G.players[s]; return { sid: s, nom: q.nom, col: q.col, pos: q.pos, score: q.score, st: pastille(G, q, now), on: online(q, now), tools: Object.keys(q.tools || {}).length, rd: readState(G, q) }; }),
         cur: T.cur ? { jeu: T.cur.jeu, id: T.cur.id, at: T.cur.at, answered: Object.keys(T.cur.ans), mine: !!T.cur.ans[sid] } : null,
-        last: T.last ? { round: T.last.round, jeu: T.last.jeu, id: T.last.id, res: T.last.res, zone: T.last.zone, gauge: T.last.gauge, bonus: T.last.bonus, from: T.last.from, to: T.last.to, path: T.last.path } : null } };
+        last: T.last ? { round: T.last.round, jeu: T.last.jeu, id: T.last.id, corr: T.last.corr, expl: T.last.expl, res: T.last.res, zone: T.last.zone, gauge: T.last.gauge, bonus: T.last.bonus, from: T.last.from, to: T.last.to, path: T.last.path } : null } };
   }
   var api = { AVATARS: AVATARS, avOk: avOk, setData: setData, COLORS: COLORS, COLNAMES: COLNAMES, MAXP: MAXP, MAXT: MAXT, newGame: newGame, tid: tid, join: join, start: start, stop: stop, running: running, canDraw: canDraw, draw: draw, pool: pool, counts: counts, setExtra: setExtra, setN2: setN2, nextJeu: nextJeu, setJeu: setJeu, forceJeu: forceJeu, gotoJeu: gotoJeu, moveTable: moveTable, leave: leave, caseIx: caseIx, answer: answer, closeRound: closeRound, tick: tick, pastille: pastille, stats: stats, snapshot: snapshot, crit: crit, cardOf: cardOf, online: online, tireur: tireur,
     claimSujet: claimSujet, cloud: cloud, setWq: setWq, wordKey: wordKey, releaseSujet: releaseSujet, sujetOf: sujetOf, sujetsView: sujetsView, act: act, actBroken: actBroken, actRead: actRead, actHelp: actHelp, setTool: setTool, toolOff: toolOff, nudge: nudge, readyTable: readyTable, readState: readState, resetRead: resetRead, actOutil: actOutil, actPiege: actPiege, actDuel: actDuel, actRel: actRel, ansText: ansText, soloCard: soloCard, toolFor: toolFor, exactTool: exactTool, reopen: reopen, lim: lim, arbitrate: arbitrate, fixJeu: fixJeu, gaugeLvl: gaugeLvl, tableScore: tableScore, mastery: mastery, masteryAll: masteryAll, masteryTable: masteryTable, playable: playable, jeuHere: jeuHere, levelOf: levelOf };

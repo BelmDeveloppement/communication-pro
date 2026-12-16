@@ -1,6 +1,6 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tests du contenu et du moteur : 45 JEU à critères, banque de questions rapides, équilibrage, ordre des items, cases. */
 var P = require("./plateau-engine.js"), fs = require("fs"), vm = require("vm");
-var ctx = { window: {} }; vm.runInNewContext(fs.readFileSync("plateau-data.js", "utf8"), ctx); var D = ctx.window.PLATEAU_DATA, bad = 0, n = 0;
+var ctx = { window: {} }; vm.runInNewContext(require("./test_source.js"), ctx); var D = ctx.window.PLATEAU_DATA, bad = 0, n = 0;
 function ok(c, m) { n++; if (!c) { bad++; console.log("ÉCHEC", m); } }
 function eq(a, b, m) { ok(JSON.stringify(a) === JSON.stringify(b), m + " " + JSON.stringify(a) + " ≠ " + JSON.stringify(b)); }
 function best(c) { return c.t === "saisie" ? P.modelAnswer(c) : c.t === "choix" ? c.ok : c.t === "multi" ? c.oks : c.t === "assoc" ? c.items.map(function (i) { return i.ok; }) : c.t === "trous" ? c.slots.map(function (s) { return s.ok; }) : c.grille.map(function () { return true; }); }

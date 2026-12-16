@@ -93,6 +93,7 @@
     }
     function unlock(pass) { loading = true; bankMsg = "● Déverrouillage…"; touch(); return fetch("banque-test.enc.json?v=" + Date.now()).then(function (r) { if (!r.ok) throw new Error("fichier introuvable"); return r.json(); }).then(function (p) { return TF.dechiffrer(p, pass.trim()); })
       .then(function (b) { bank = b; bankMsg = "✓ Banque déverrouillée : " + b.length + " questions."; }, function (e) { bank = null; bankMsg = "✗ Clé refusée ou fichier illisible (" + (e && e.message || e) + ")."; }).then(function () { loading = false; touch(); }); }
+    if (window.J51_CODE) setTimeout(function () { if (!bank) unlock(window.J51_CODE); }, 0);   /* lien enseignant : déverrouillage automatique */
     function importFile(f) { var r = new FileReader(); r.onload = function () { try { var b = JSON.parse(r.result); if (!Array.isArray(b) || b.length < 100 || !b[0].opts) throw new Error("format"); bank = b; bankMsg = "✓ Banque importée : " + b.length + " questions."; } catch (e) { bank = null; bankMsg = "✗ Fichier non reconnu."; } touch(); }; r.readAsText(f); }
     function prepare() { if (!bank) return; TS = { ph: "prep", seed: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), ids: TF.tirage(bank, "x" + Date.now() + Math.random()), st: TS.st && TS.ph === "off" ? {} : {}, date: today() }; save(); touch(); }
     function open() { if (!bank) { bankMsg = "▲ Déverrouillez d'abord la banque."; return touch(); } if (TS.ph === "off" || TS.ph === "clos") prepare(); TS.ph = "test"; save(); touch(); }

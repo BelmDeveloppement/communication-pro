@@ -11,7 +11,7 @@ Ne pas renommer le dépôt ni le compte : les QR codes du PowerPoint casseraient
 Les jeux utilisent une connexion directe entre téléphones (PeerJS, WebRTC) : le serveur public de mise en relation de PeerJS est nécessaire au démarrage. Cas fictif : chiffres inventés.
 
 ## Plateau « La route de l'état de l'art » (45 Questions, mode synchrone)
-Pages : `#/plateau` (accueil), `#/plateau/regles`, `#/j` (joueurs, code ROUTE), `#/tour` (tour de contrôle enseignant, PIN), `#/test` (mode test sur les 45 jeux), `#/outils-test` (test des 16 outils depuis le réseau de la salle). Un seul plateau 80 × 60 cm pour toute la classe.
+Pages : `#/plateau` (accueil), `#/plateau/regles`, `#/j` (joueurs, code ROUTES), `#/tour?c=<code de la tour>` (tour de contrôle enseignant : le code est dans le lien du document enseignant, jamais dans le dépôt), `#/test` (mode test sur les 45 jeux), `#/outils-test` (test des 16 outils depuis le réseau de la salle). Un seul plateau 80 × 60 cm pour toute la classe.
 63 cases : 45 cases Question dans l'ordre du cours, 15 cases à effet (Aléa, Outil, Piège, Duel, Relecture), mi-parcours case 31, arrivée case 62. Un pion par table. Quand l'enseignant ouvre une Question (bouton de la tour ou diapositive du PowerPoint), toutes les tables passent sur cette Question ; une table au milieu d'une carte la termine d'abord ; une Question non joué est sauté (ni point, ni pénalité, retiré du total possible des jauges). Points : 0 à 3 par Question, pari ±1, effets en points, bonus « table solidaire ». Cinq jauges de maîtrise (10 jetons) et niveau Débutant / Confirmé / Expert par objectif (table et joueur), seuils cachés. Tour de contrôle : classement des tables, classement individuel (enseignant), arbitrage des relectures, correction des points par Question.
 Lecture obligatoire : document commun (10 s) avant le premier jeu, fiche du jeu (8 s) quand on y arrive ; personne ne tire tant qu'un joueur connecté de la table n'a pas lu. Aide outil à trois niveaux par outil, bouton « Cet outil ne marche pas » (tour passé sans pénalité), désactivation d'un outil depuis la tour. Les guides des outils sont rédigés sans test en direct : à vérifier.
 Tests : `node test_plateau.js` (contenu, notation, équilibrage des réponses, ordre des items) et `node test_j51.js` (règles).
@@ -35,3 +35,8 @@ Fin de séance : test individuel de 50 questions tirées d'une banque de 600 (12
 - Tests : `node test_final.js [banque.json]`.
 
 © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.
+
+## Clés de réponse chiffrées (règle 38, jeu 5)
+
+`plateau-data.js` est public : énoncés et propositions, sans clé de réponse, sans corrigé. Les clés, corrigés et explications sont dans `plateau-keys.enc.json` (AES-GCM, clé dérivée du code de la tour par PBKDF2). La tour les déverrouille avec le code du lien enseignant ; les joueurs reçoivent le corrigé de la tour une fois la Question close.
+Les scripts de fabrication (`fabriquer_cles.py`, `doc_enseignant.py`) et les données complètes (`plateau-data.source.js`) restent dans le dossier « sources » et ne sont jamais publiés. Les tests du plateau lisent les données complètes dans `../sources-jeu05/` (variable `PLATEAU_SOURCE`) et sont ignorés si elles sont absentes.
