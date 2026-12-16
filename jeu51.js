@@ -4,7 +4,7 @@
   "use strict";
   var A = window.APP, h = A.h, mount = A.mount, LSget = A.LSget, LSset = A.LSset, D = window.PLATEAU_DATA, PE = window.PEngine, C = window.J51Core, PL = window.PLATEAU;
   var CODE = "ROUTES", NS = "http://www.w3.org/2000/svg";
-  var ST = { attend: ["○", "attend", "#8A93A8"], encours: ["✎", "en cours", "#3B6FD8"], validee: ["✓", "validée", "#7A3FB5"], juste: ["★", "juste", "#2E9E6B"], partielle: ["◐", "partielle", "#E9A400"], ratee: ["✗", "ratée", "#E4572E"], fini: ["⚑", "arrivé", "#1F2A5C"], effet: ["✦", "effet de case", "#0F8B8D"] };
+  var ST = { attend: ["○", "attend", "#8A93A8"], encours: ["✎", "en cours", "#3B6FD8"], validee: ["✓", "validée", "#7A3FB5"], juste: ["★", "juste", "#56B4E9"], partielle: ["◐", "partielle", "#E9A400"], ratee: ["✗", "ratée", "#FF8A3D"], fini: ["⚑", "arrivé", "#1F2A5C"], effet: ["✦", "effet de case", "#0F8B8D"] };
   var leave = [];
   function onLeave(f) { leave.push({ f: f, h: location.hash }); }
   window.addEventListener("hashchange", function () { var run = leave.filter(function (x) { return x.h !== location.hash; }); leave = leave.filter(function (x) { return x.h === location.hash; }); run.forEach(function (x) { try { x.f(); } catch (e) {} }); if (!/^#\/tour/.test(location.hash)) document.body.classList.remove("jx-full"); });
@@ -92,7 +92,7 @@
   }
 
   /* ---------- Roue révélatrice (0 à 3 cases) ---------- */
-  var WCOL = ["#C0392B", "#E9A400", "#3B6FD8", "#2E9E6B"];
+  var WCOL = ["#FF8A3D", "#F0E442", "#3B6FD8", "#56B4E9"];
   function wheelEl() {
     var w = sv("svg", { viewBox: "-60 -66 120 126", width: 180, height: 189, style: "display:block;margin:6px auto" }), g = sv("g", { style: "transition:transform 3.2s cubic-bezier(.12,.7,.18,1);transform-origin:0 0" });
     for (var i = 0; i < 4; i++) { var a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180, am = (a0 + a1) / 2;
@@ -448,7 +448,7 @@
       function details() {
         body.innerHTML = "";
         body.appendChild(h("div", { class: "card" }, h("h2", {}, r.pts + " point" + (r.pts > 1 ? "s" : "") + " sur 3 · Question " + last.jeu), r.answered ? null : h("p", { class: "warn" }, "Pas de réponse envoyée à temps."),
-          c.t === "choix" ? null : h("ul", {}, r.detail.map(function (d) { return h("li", { style: "color:" + (d.ok ? "#1b6b45" : "#a33") }, (d.ok ? "✓ " : "✗ ") + d.lab, d.sub && d.sub.length ? h("ul", { class: "meta", style: "color:#333;font-weight:400" }, d.sub.map(function (x) { return h("li", {}, h("b", { style: "color:" + (x.ok ? "#1b6b45" : x.part ? "#B36B00" : "#a33") }, (x.ok ? "✓ " : x.part ? "◐ " : "✗ ") + x.lab), h("div", {}, "Votre saisie : " + x.got), x.ok ? null : h("div", {}, h("b", {}, "Attendu : "), x.exp), x.why ? h("div", { class: "meta" }, x.why) : null, x.note ? h("div", { class: "meta" }, "ℹ " + x.note) : null); })) : null); })),
+          c.t === "choix" ? null : h("ul", {}, r.detail.map(function (d) { return h("li", { style: "color:" + (d.ok ? "#0B5E8E" : "#B34700") }, (d.ok ? "✓ " : "✗ ") + d.lab, d.sub && d.sub.length ? h("ul", { class: "meta", style: "color:#333;font-weight:400" }, d.sub.map(function (x) { return h("li", {}, h("b", { style: "color:" + (x.ok ? "#1b6b45" : x.part ? "#B36B00" : "#a33") }, (x.ok ? "✓ " : x.part ? "◐ " : "✗ ") + x.lab), h("div", {}, "Votre saisie : " + x.got), x.ok ? null : h("div", {}, h("b", {}, "Attendu : "), x.exp), x.why ? h("div", { class: "meta" }, x.why) : null, x.note ? h("div", { class: "meta" }, "ℹ " + x.note) : null); })) : null); })),
           c.t === "saisie" ? null : h("p", {}, h("b", {}, "Réponse attendue : "), correctText(c)), h("div", { class: "corr" }, h("b", {}, "Corrigé : "), c.expl)));
         body.appendChild(h("div", { class: "warn big" }, moveText(r, m, last)));
         if (r.ev && r.ev.k === "aleas") body.appendChild(h("div", { class: "card", style: "border-left:6px solid #7A3FB5" }, h("b", {}, "Aléa : " + r.ev.titre), h("p", {}, r.ev.txt), h("p", { class: "big" }, (r.ev.move > 0 ? "Vous gagnez " : r.ev.move < 0 ? "Vous perdez " : "Aucun point en jeu") + (r.ev.move ? Math.abs(r.ev.move) + " point" + (Math.abs(r.ev.move) > 1 ? "s" : "") + "." : "."))));
@@ -703,7 +703,7 @@
       if (!viewer) { var wb = h("span", { class: "meta" }, "Nuage de mots : "); [1, 2, 3, 4, 5].forEach(function (q) { wb.appendChild(h("button", { class: G.wq === String(q) ? "ok" : "sec", style: "padding:2px 8px;margin-right:3px", onclick: function () { C.setWq(G, G.wq === String(q) ? null : q); dirty = true; refresh(); } }, String(q))); }); wb.appendChild(h("button", { class: "sec", style: "padding:2px 8px", onclick: function () { C.setWq(G, null); dirty = true; refresh(); } }, "Fermer")); ctr.appendChild(wb); }
       headEl.appendChild(ctr);
       cloudHost.innerHTML = ""; if (G.wq) { var cl = C.cloud(G, G.wq), nr = Object.keys((G.words || {})[G.wq] || {}).length; cloudHost.appendChild(h("div", { class: "jx-card", style: "margin:8px 0" }, h("h3", {}, "Nuage de mots · question " + G.wq + " · " + nr + " joueur(s) ont répondu"), cloudEl(cl), !viewer ? h("button", { class: "sec", onclick: function () { if (confirm("Effacer les mots de cette question ?")) { delete (G.words || {})[G.wq]; dirty = true; refresh(); } } }, "Effacer les mots") : null)); }
-      var ppTxt = pp.st === "off" ? "○ coupée (liaison désactivée)" : pp.rl === "ok" ? "● OK (relais Cloudflare)" : pp.nt === "ok" ? "◐ secours (ntfy)" : pp.st === "err" ? "○ coupée" : "… liaison PowerPoint"; ppTxt = "Synchro PowerPoint : " + ppTxt;
+      var ppTxt = pp.st === "off" ? "○ coupée (liaison désactivée)" : pp.rl === "ok" ? "● OK · relais connecté (WebSocket)" : pp.nt === "ok" ? "◐ secours (ntfy)" : pp.st === "err" ? "○ coupée" : "… liaison PowerPoint"; ppTxt = "Synchro PowerPoint : " + ppTxt;
       var ppBar = h("div", { class: "jx-ctl jx-ppt" }, h("small", {}, ppTxt + (pp.note ? " · " + pp.note : "")));
       if (pp.pend && D.jeux[pp.pend]) { ppBar.appendChild(h("button", { class: "ok", onclick: function () { openJeu(pp.pend, "Question " + pp.pend + " ouverte à la main depuis le signal du PowerPoint."); } }, "Ouvrir la Question " + pp.pend + " (diapositive affichée)")); ppBar.appendChild(h("button", { class: "sec", onclick: function () { pp.pend = null; pp.note = ""; refresh(); } }, "Ignorer")); }
       ppBar.appendChild(h("button", { class: "sec", title: "Relance la liaison avec le PowerPoint", onclick: function () { pp.note = "Resynchronisation en cours…"; listen(); refresh(); } }, "Resynchroniser"));
@@ -716,7 +716,7 @@
       if (G.tfpub && view === "proj" && G.tfpub.ph !== "prep") { racesEl.innerHTML = ""; rows = {}; racesEl.appendChild(window.TFUI.projection(h, G.tfpub)); sideEl.innerHTML = ""; return; }
       /* courses */
       var ids = S.tables.map(function (x) { return x.id; });
-      if (!ids.length) { racesEl.innerHTML = ""; rows = {}; racesEl.appendChild(h("div", { class: "jx-empty" }, h("img", { src: "qr-j.svg", alt: "QR de connexion", width: 220, height: 220 }), h("div", {}, h("h2", {}, "Les joueurs se connectent"), h("p", {}, "Scannez le QR ou ouvrez le lien, choisissez votre table (1 à 5) et saisissez le code " + G.code + "."), h("p", { class: "jx-link" }, joinLink()), h("p", { class: "jx-link2" }, "code  ", h("b", { class: "jx-code" }, G.code)), h("p", { class: "meta" }, "Les tables apparaissent ici dès qu'un joueur s'y inscrit.")))); }
+      if (!ids.length) { racesEl.innerHTML = ""; rows = {}; racesEl.appendChild(h("div", { class: "jx-empty" }, h("figure", { class: "jx-qrfig" }, h("img", { src: "qr-j.svg", alt: "QR de connexion", width: 220, height: 220 }), h("figcaption", {}, "▲ Secours téléphone")), h("div", {}, h("h2", {}, "Les joueurs se connectent"), h("p", {}, "Scannez le QR ou ouvrez le lien, choisissez votre table (1 à 5) et saisissez le code " + G.code + "."), h("p", { class: "jx-link" }, joinLink()), h("p", { class: "jx-link2" }, "code  ", h("b", { class: "jx-code" }, G.code)), h("p", { class: "meta" }, "Les tables apparaissent ici dès qu'un joueur s'y inscrit.")))); }
       else { var em = racesEl.querySelector(".jx-empty"); if (em) em.remove(); }
       ids.forEach(function (id) {
         var T = G.tables[id], x = S.tables.filter(function (y) { return y.id === id; })[0], R = rows[id];
@@ -740,8 +740,8 @@
       });
       /* panneau latéral */
       sideEl.innerHTML = "";
-      sideEl.appendChild(h("div", { class: "jx-qr" }, h("img", { src: "qr-j.svg", alt: "QR de connexion" }), h("div", {}, h("b", {}, "Connexion perdue ? Scannez à nouveau"), h("small", {}, "même prénom, même table · code " + G.code), joinLink())));
-      var LV = { "Débutant": "#E4572E", "Confirmé": "#E9A400", "Expert": "#2E9E6B" };
+      sideEl.appendChild(h("div", { class: "jx-qr" }, h("div", {}, h("b", {}, "Connexion perdue ? Rouvrez le lien sur le PC"), h("small", {}, "même prénom, même table · code " + G.code), joinLink()), h("figure", { class: "jx-qrfig" }, h("img", { src: "qr-j.svg", alt: "QR de connexion" }), h("figcaption", {}, "▲ Secours téléphone"))));
+      var LV = { "Débutant": "#FF8A3D", "Confirmé": "#F0E442", "Expert": "#56B4E9" };
       var rkT = S.tables.slice().sort(function (a, b) { return b.tscore - a.tscore || b.pos - a.pos; }), mxT = Math.max.apply(null, [1].concat(rkT.map(function (x) { return x.tscore; })));
       sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement des tables"), rkT.map(function (x, i) { return h("div", { style: "display:flex;align-items:center;gap:8px;margin:6px 0" }, h("b", { style: "width:36px" }, "#" + (i + 1)), h("span", { style: "width:34px" }, h("b", {}, x.id)), h("div", { style: "flex:1;height:18px;background:#E6ECF5;border:1px solid #8A93A8;border-radius:9px;overflow:hidden" }, h("div", { style: "height:100%;width:" + Math.round(100 * x.tscore / mxT) + "%;background:#56B4E9" })), h("span", { style: "min-width:90px;text-align:right" }, x.tscore + " pt · case " + x.pos)); }),
         h("p", { class: "meta" }, "Jauges sur 10 par objectif · duels : " + Math.round(S.duels / 2) + " · pièges évités : " + S.trapOk + "/" + S.traps)));
@@ -935,7 +935,7 @@
       D.outils.forEach(function (o) {
         var a = o.aide, sel = st[o.id] || "";
         function mark(v) { st[o.id] = v; save(); if (ctl) try { ctl.postMessage({ t: "tool", tool: o.id, off: v === "ko" }); } catch (e) {} draw(); }
-        rows.appendChild(h("div", { class: "card", style: "border-left:6px solid " + (sel === "ok" ? "#2E9E6B" : sel === "ko" ? "#C0392B" : "#bbb") }, h("b", {}, "Question " + o.jeu + " · " + o.nom), h("p", { class: "meta" }, o.tache),
+        rows.appendChild(h("div", { class: "card", style: "border-left:6px solid " + (sel === "ok" ? "#56B4E9" : sel === "ko" ? "#FF8A3D" : "#bbb") }, h("b", {}, (sel === "ok" ? "✓ " : sel === "ko" ? "✗ " : "") + "Question " + o.jeu + " · " + o.nom), h("p", { class: "meta" }, o.tache),
           h("p", {}, h("a", { href: o.url, target: "_blank", rel: "noopener", class: "btn" }, "Ouvrir " + o.nom + " ↗"), " ", a.boutons.slice(1).map(function (b) { return h("a", { href: b[1], target: "_blank", rel: "noopener", class: "btn sec", style: "margin-left:4px" }, b[0] + " ↗"); })),
           h("p", {}, h("button", { class: sel === "ok" ? "ok" : "sec", onclick: function () { mark("ok"); } }, "✓ Accessible"), h("button", { class: sel === "ko" ? "r" : "sec", onclick: function () { mark("ko"); } }, "✗ Bloqué"), h("small", { class: "meta" }, sel === "ko" ? " Cet outil sera proposé à la désactivation dans la tour." : ""))));
       });
