@@ -43,7 +43,7 @@
   function entry() {
     mount(h("h1", {}, "La route de l'état de l'art"),
       h("p", { class: "meta" }, "Un plateau de 63 cases pour 45 Questions, dans l'ordre du cours. L'enseignant ouvre une Question à la fois ; chaque joueur saisit ses résultats sur son téléphone ou son ordinateur ; l'application les contrôle."),
-      h("div", { class: "grid" }, h("a", { class: "tile", href: "#/j" }, h("b", {}, "Je suis un joueur"), h("div", { class: "meta" }, "Rejoindre la partie : prénom, numéro de table, code ROUTE")),
+      h("div", { class: "grid" }, h("a", { class: "tile", href: "#/j" }, h("b", {}, "Je suis un joueur"), h("div", { class: "meta" }, "Rejoindre la partie : prénom, numéro de table, code ROUTES")),
         h("a", { class: "tile f", href: "#/plateau/regles" }, h("b", {}, "Règles et jeux"), h("div", { class: "meta" }, Object.keys(D.jeux).length + " Questions, numérotés de 1 à " + Object.keys(D.jeux).length)),
         h("a", { class: "tile r", href: "#/tour" }, h("b", {}, "Tour de contrôle"), h("div", { class: "meta" }, "Enseignant : PIN, partie, simulation, mode test"))),
       h("div", { class: "card" }, h("h2", {}, "Le plateau"), boardSvg([])),

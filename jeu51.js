@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var A = window.APP, h = A.h, mount = A.mount, LSget = A.LSget, LSset = A.LSset, D = window.PLATEAU_DATA, PE = window.PEngine, C = window.J51Core, PL = window.PLATEAU;
-  var CODE = "ROUTE", NS = "http://www.w3.org/2000/svg";
+  var CODE = "ROUTES", NS = "http://www.w3.org/2000/svg";
   var ST = { attend: ["○", "attend", "#8A93A8"], encours: ["✎", "en cours", "#3B6FD8"], validee: ["✓", "validée", "#7A3FB5"], juste: ["★", "juste", "#2E9E6B"], partielle: ["◐", "partielle", "#E9A400"], ratee: ["✗", "ratée", "#E4572E"], fini: ["⚑", "arrivé", "#1F2A5C"], effet: ["✦", "effet de case", "#0F8B8D"] };
   var leave = [];
   function onLeave(f) { leave.push({ f: f, h: location.hash }); }
