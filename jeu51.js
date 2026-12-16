@@ -4,6 +4,9 @@
   "use strict";
   var A = window.APP, h = A.h, mount = A.mount, LSget = A.LSget, LSset = A.LSset, D = window.PLATEAU_DATA, PE = window.PEngine, C = window.J51Core, PL = window.PLATEAU;
   var CODE = "ROUTES", NS = "http://www.w3.org/2000/svg";
+  /* Code de la tour (règle 38, comme les jeux 22 et 25) : lien enseignant « #/tour?c=<code> ». Le code est lu une fois, gardé en mémoire seulement
+     (jamais en stockage local), puis retiré de la barre d'adresse. Il ouvre la tour et déverrouille la banque du test final. */
+  (function () { try { var m = /[?&#]c=([A-Za-z0-9_-]{6,64})/.exec(location.hash + location.search); if (m) { window.J51_CODE = m[1]; var u = location.pathname + location.search.replace(/([?&])c=[^&]*&?/, "$1").replace(/[?&]$/, "") + location.hash.replace(/([?&])c=[^&]*&?/, "$1").replace(/[?&]$/, ""); if (history.replaceState) history.replaceState(null, "", u); } } catch (e) {} })();
   var ST = { attend: ["○", "attend", "#8A93A8"], encours: ["✎", "en cours", "#3B6FD8"], validee: ["✓", "validée", "#7A3FB5"], juste: ["★", "juste", "#56B4E9"], partielle: ["◐", "partielle", "#E9A400"], ratee: ["✗", "ratée", "#FF8A3D"], fini: ["⚑", "arrivé", "#1F2A5C"], effet: ["✦", "effet de case", "#0F8B8D"] };
   var leave = [];
   function onLeave(f) { leave.push({ f: f, h: location.hash }); }
@@ -505,6 +508,12 @@
   function towerGate(next) {
     var ok = false; try { ok = sessionStorage.getItem("j-ok") === "1"; } catch (e) {} var ts = LSget("j-okts"); if (ts && Date.now() - ts < 4 * 3600000) ok = true;
     if (ok) return (next || setup)();
+    if (window.J51_CODE && window.TestFinal) {
+      mount(h("h1", {}, "TDC · tour de contrôle"), h("div", { class: "card" }, h("p", {}, "● Vérification du code du lien enseignant…")));
+      return fetch("banque-test.enc.json?v=" + Date.now()).then(function (r) { if (!r.ok) throw new Error("fichier"); return r.json(); }).then(function (p) { return window.TestFinal.dechiffrer(p, window.J51_CODE); })
+        .then(function () { try { sessionStorage.setItem("j-ok", "1"); } catch (e) {} LSset("j-okts", Date.now()); (next || setup)(); },
+          function () { window.J51_CODE = ""; mount(h("h1", {}, "TDC · tour de contrôle"), h("div", { class: "card" }, h("p", { class: "warn" }, "✗ Code du lien refusé. Utilisez le lien exact du document enseignant, ou le code PIN de ce poste."), h("button", { class: "ok", onclick: function () { towerGate(next); } }, "Saisir le code PIN"))); });
+    }
     var pin = LSget(PK), inp = h("input", { type: "password", inputmode: "numeric", maxlength: 8, placeholder: "Code PIN", style: "max-width:200px" }), msg = h("p", { class: "warn", style: "display:none" });
     function pass() { try { sessionStorage.setItem("j-ok", "1"); } catch (e) {} LSset("j-okts", Date.now()); (next || setup)(); }
     mount(h("h1", {}, "Tour de contrôle"), h("div", { class: "card" }, h("p", {}, pin ? "Code PIN enseignant :" : "Première utilisation : choisissez un code PIN (4 chiffres ou plus). Il protège l'accès sur cet ordinateur."), inp,
