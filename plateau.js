@@ -7,6 +7,7 @@
   function abbr(n) { var w = String(n || "?").trim(); return (w.slice(0, 1) || "?").toUpperCase(); }
   /* symbole et couleur de chaque type de case */
   var TS = { depart: ["▶", "#5B6478"], exam: ["★", "#1F2A5C"], gate: ["🔒", "#1F2A5C"], aleas: ["?", "#7A3FB5"], outil: ["⚙", "#0F8B8D"], piege: ["!", "#C0392B"], duel: ["VS", "#B8860B"], pairs: ["✎", "#8E5A2B"] };
+  function tcol(c) { return /^#(56B4E9|E9A400|FF8A3D|F0E442)$/i.test(zcol(c)) ? "#1B1B1B" : "#fff"; }
   function zcol(c) { return (c.type === "jeu" || (c.zone && D.zones[c.zone])) ? D.zones[c.zone].col : (TS[c.type] || ["", "#5B6478"])[1]; }
   function glyph(c) { return c.type === "jeu" ? c.jeu : TS[c.type][0]; }
 
@@ -19,7 +20,7 @@
     D.cases.forEach(function (c) {
       var g = sv("g", {}), big = c.type === "exam" || c.type === "depart" || c.type === "gate";
       g.appendChild(sv("circle", { cx: c.x, cy: Y(c.y), r: big ? 24 : 18, fill: zcol(c), stroke: "#fff", "stroke-width": 3 }));
-      g.appendChild(sv("text", { x: c.x, y: Y(c.y) + (c.type === "jeu" ? 6 : 6), "font-size": c.type === "jeu" ? 16 : c.type === "duel" ? 13 : 17, fill: "#fff", "text-anchor": "middle", "font-weight": 800 }, c.type === "gate" ? "31" : glyph(c)));
+      g.appendChild(sv("text", { x: c.x, y: Y(c.y) + (c.type === "jeu" ? 6 : 6), "font-size": c.type === "jeu" ? 16 : c.type === "duel" ? 13 : 17, fill: tcol(c), "text-anchor": "middle", "font-weight": 800 }, c.type === "gate" ? "31" : glyph(c)));
       g.appendChild(sv("text", { x: c.x, y: Y(c.y) + (big ? 38 : 31), "font-size": 9, fill: "#5B6478", "text-anchor": "middle" }, c.type === "exam" ? "Examen" : c.type === "depart" ? "Départ" : c.type === "gate" ? "Mi-parcours" : c.type === "jeu" ? (D.jeux[c.jeu].court || "") : String(c.n)));
       s.appendChild(g);
     });
@@ -53,14 +54,14 @@
     mount(h("h1", {}, "Règles du plateau"),
       h("div", { class: "card" }, h("ol", {},
         h("li", {}, "Une table réunit jusqu'à 5 joueurs (tables 1 à 5) autour du même plateau et d'un seul pion. Chaque joueur répond sur son téléphone ou son ordinateur."),
-        h("li", {}, "1 case = 1 Question. Toute la classe joue le même Question : celui que l'enseignant a ouvert. Quand il ouvre une Question, placez le pion de votre table sur sa case (l'écran donne le numéro). Une table au milieu d'une Question le termine d'abord. Une Question non joué est sauté : ni point, ni pénalité."),
+        h("li", {}, "1 case = 1 Question. Toute la classe joue la même Question : celle que l'enseignant a ouverte. Quand il ouvre une Question, placez le pion de votre table sur sa case (l'écran donne le numéro). Une table au milieu d'une Question le termine d'abord. Une Question non jouée est sautée : ni point, ni pénalité."),
         h("li", {}, "Pour chaque Question, chaque joueur saisit ses résultats dans les champs proposés (listes, nombres, liens, textes courts) : 0 à 3 points, un par critère atteint. Le pion avance quand toute la table a validé."),
         h("li", {}, "Votre écran affiche l'énoncé complet de chaque Question (but, mise en situation, à faire) : le même que sur le support projeté."),
         h("li", {}, "Les cases à effet (légende ci-dessous) se règlent sur votre écran, quelques secondes, et donnent ou retirent des points."),
         h("li", {}, "Cinq jauges de maîtrise, une par objectif : après chaque Question, l'écran indique le nombre de jetons à poser (sur 10). À la fin de la partie : un niveau Débutant, Confirmé ou Expert par objectif."),
         h("li", {}, "Score de la table = somme des points de ses joueurs + bonus « table solidaire » (+1 quand tous ont au moins 2 points sur une Question). La case 31 marque la mi-parcours, l'arrivée est la case 62."))),
       h("div", { class: "card" }, h("h2", {}, "Légende des cases"), legend()),
-      h("div", { class: "card" }, h("h2", {}, "Les cinq zones du syllabus"), Object.keys(D.zones).map(function (z) { return h("p", {}, h("span", { class: "team", style: "background:" + D.zones[z].col }, z), D.zones[z].syl); })),
+      h("div", { class: "card" }, h("h2", {}, "Les cinq zones du syllabus"), Object.keys(D.zones).map(function (z) { return h("p", {}, h("span", { class: "team", style: "background:" + D.zones[z].col + ";color:" + (z === "P1" ? "#fff" : "#1B1B1B") }, z), D.zones[z].syl); })),
       h("div", {}, Object.keys(D.jeux).map(function (k) { var j = D.jeux[k], o = D.outils.filter(function (x) { return x.jeu === k; })[0]; return h("div", { class: "card" }, h("h2", {}, "Jeu " + k + " · " + j.titre), h("p", { class: "meta" }, "Bloc " + D.zones[j.zone].nom + " · " + j.mode), h("p", {}, j.regle), o ? h("p", { class: "meta" }, "Outil du jeu : ", h("a", { href: o.url, target: "_blank", rel: "noopener" }, o.nom), " — " + o.tache) : null); })),
       h("p", {}, (function () { var me = null; try { me = JSON.parse(localStorage.getItem("j-me")); } catch (e) {} return me && me.sid ? h("a", { class: "btn", href: "#/j", style: "text-decoration:none;display:inline-block" }, "← Retour à la Question en cours") : h("a", { href: "#/plateau" }, "← Retour"); })()));
   }

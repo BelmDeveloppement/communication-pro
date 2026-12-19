@@ -105,7 +105,7 @@
       if (!/^tf/.test(m.t || "")) return false;
       if (TS.ph === "off" && m.t === "tfget") { send(m.sid, { t: "tfv", seed: null }); return true; }
       if (TS.ph === "off") return true; var e = ent(real); e.pseudo = pseudo(real); e.av = avatar(real);
-      if (m.t === "tfget") { if (!bank) { send(m.sid, { t: "tfv", seed: TS.seed, wait: true }); return true; } send(m.sid, { t: "tfv", seed: TS.seed, vue: TS.ph === "prep" ? null : TF.vue(bank, TS.ids, real, TS.seed), ans: e.ans, ident: e.nom ? { nom: e.nom, prenom: e.prenom } : null, done: e.done, res: e.res }); return true; }
+      if (m.t === "tfget") { if (!e.nom && G.players[real] && G.players[real].fam && G.players[real].pre) { e.nom = G.players[real].fam; e.prenom = G.players[real].pre; save(); } if (!bank) { send(m.sid, { t: "tfv", seed: TS.seed, wait: true }); return true; } send(m.sid, { t: "tfv", seed: TS.seed, vue: TS.ph === "prep" ? null : TF.vue(bank, TS.ids, real, TS.seed), ans: e.ans, ident: e.nom ? { nom: e.nom, prenom: e.prenom } : null, done: e.done, res: e.res }); return true; }
       if (m.t === "tfid") { e.nom = String(m.nom || "").slice(0, 40); e.prenom = String(m.prenom || "").slice(0, 40); save(); send(m.sid, { t: "tfok" }); touch(); return true; }
       if (e.done) { if (m.t === "tfsub") send(m.sid, { t: "tfres", res: e.res }); return true; }
       if (m.t === "tfp" && TS.ph === "test") { e.ans = cleanAns(m.ans); e.n = Object.keys(e.ans).length; save(); touch(); return true; }

@@ -101,7 +101,7 @@
     for (var i = 0; i < 4; i++) { var a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180, am = (a0 + a1) / 2;
       g.appendChild(sv("path", { d: "M0 0 L" + (55 * Math.cos(a0)).toFixed(2) + " " + (55 * Math.sin(a0)).toFixed(2) + " A55 55 0 0 1 " + (55 * Math.cos(a1)).toFixed(2) + " " + (55 * Math.sin(a1)).toFixed(2) + " Z", fill: WCOL[i], stroke: "#fff", "stroke-width": 1.5 }));
       g.appendChild(sv("text", { x: (33 * Math.cos(am)).toFixed(2), y: (33 * Math.sin(am) + 7).toFixed(2), "text-anchor": "middle", "font-size": i === 0 ? 15 : 22, "font-weight": 800, fill: "#fff" }, i === 0 ? "0 : −1" : String(i))); }
-    w.appendChild(g); w.appendChild(sv("circle", { cx: 0, cy: 0, r: 5, fill: "#1F2A5C" })); w.appendChild(sv("path", { d: "M-7 -64 L7 -64 L0 -50 Z", fill: "#E4572E", stroke: "#fff", "stroke-width": 1 })); w._g = g; return w;
+    w.appendChild(g); w.appendChild(sv("circle", { cx: 0, cy: 0, r: 5, fill: "#1F2A5C" })); w.appendChild(sv("path", { d: "M-7 -64 L7 -64 L0 -50 Z", fill: "#B34700", stroke: "#fff", "stroke-width": 1 })); w._g = g; return w;
   }
   function spinWheel(w, pts, done) {
     var fin = false, g = w._g; function end() { if (fin) return; fin = true; setTimeout(done, 700); }
@@ -125,7 +125,7 @@
     return w;
   }
   function cloudEl(list) {
-    var w = h("div", { class: "jx-cloud" }), mx = list.length ? list[0].n : 1, cols = ["#3B6FD8", "#2E9E6B", "#E9A400", "#E4572E", "#D6479B"];
+    var w = h("div", { class: "jx-cloud" }), mx = list.length ? list[0].n : 1, cols = ["#3B6FD8", "#0B6FA4", "#9A6A00", "#B34700", "#C03AA0"];
     if (!list.length) w.appendChild(h("span", { class: "meta" }, "Aucun mot reçu pour l'instant."));
     list.forEach(function (x, i) { w.appendChild(h("span", { style: "font-size:" + Math.round(16 + 40 * x.n / mx) + "px;color:" + cols[i % 5], title: x.n + " joueur(s)" }, x.w)); });
     return w;
@@ -136,14 +136,14 @@
     var memo = LSget("j-pseudo") || {}, av = C.avOk(memo.av) || null, avBox = h("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin:6px 0" });
     function drawAv() { avBox.innerHTML = ""; C.AVATARS.forEach(function (a) { var on = av === a[0]; avBox.appendChild(h("button", { class: "sec", title: a[1], "aria-label": a[1], style: "font-size:26px;padding:4px 10px;border:3px solid " + (on ? "#1F2A5C" : "#8A93A8") + ";background:" + (on ? "#56B4E9" : "#fff") + ";color:#0b1d33", onclick: function () { av = a[0]; drawAv(); } }, (on ? "● " : "") + a[0])); }); }
     drawAv();
-    var code = h("input", { value: (p.c || CODE).toUpperCase(), maxlength: 8, style: "text-transform:uppercase;max-width:200px" }), nom = h("input", { placeholder: "Votre prénom", maxlength: 18, autocomplete: "given-name", value: memo.nom || "" });
+    var code = h("input", { value: (p.c || CODE).toUpperCase(), maxlength: 8, style: "text-transform:uppercase;max-width:200px" }), nom = h("input", { placeholder: "Votre pseudo", maxlength: 18, autocomplete: "nickname", value: memo.nom || "" }), fam = h("input", { placeholder: "Votre nom", maxlength: 40, autocomplete: "family-name", value: memo.fam || "" }), pre = h("input", { placeholder: "Votre prénom", maxlength: 40, autocomplete: "given-name", value: memo.pre || "" });
     var sel = h("select", {}, [1, 2, 3, 4, 5].map(function (n) { return h("option", { value: String(n) }, "Table " + n); })); if (p.t) sel.value = String(parseInt(p.t, 10) || 1);
     var msg = h("p", { class: "warn", style: "display:none" });
     mount(h("h1", {}, "5 · La route de l'état de l'art"), h("div", { class: "card" }, h("h2", {}, "Rejoindre la partie"),
-      h("p", {}, "Votre prénom :"), nom, h("p", {}, "Votre avatar (il apparaîtra dans les classements) :"), avBox, h("p", {}, "Votre table (numéro écrit sur le plateau) :"), sel, h("p", {}, "Code de partie :"), code,
+      h("p", {}, "Votre pseudo (il apparaîtra dans les classements) :"), nom, h("p", {}, "Votre nom et votre prénom (vus seulement par l'enseignant, jamais affichés aux autres) :"), fam, pre, h("p", {}, "Votre avatar (il apparaîtra dans les classements) :"), avBox, h("p", {}, "Votre table (numéro écrit sur le plateau) :"), sel, h("p", {}, "Code de partie :"), code,
       h("button", { class: "ok", onclick: function () {
-        if (!nom.value.trim()) { msg.style.display = "block"; msg.textContent = "Saisissez votre prénom."; return; }
-        LSset("j-pseudo", { nom: nom.value.trim(), av: av }); play({ sid: rid(), nom: nom.value.trim(), table: "T" + sel.value, code: code.value.trim().toUpperCase() || CODE, av: av });
+        if (!nom.value.trim() || !fam.value.trim() || !pre.value.trim()) { msg.style.display = "block"; msg.textContent = "▲ Renseignez le pseudo, le nom et le prénom."; return; }
+        LSset("j-pseudo", { nom: nom.value.trim(), av: av, fam: fam.value.trim(), pre: pre.value.trim() }); play({ sid: rid(), nom: nom.value.trim(), fam: fam.value.trim(), pre: pre.value.trim(), table: "T" + sel.value, code: code.value.trim().toUpperCase() || CODE, av: av });
       } }, "Rejoindre"), msg), h("p", { class: "meta" }, "Un joueur = un étudiant, sur son téléphone ou son ordinateur. Cinq joueurs au maximum par table."));
   }
   function play(me) {
@@ -159,10 +159,10 @@
     function saveFlags() { var r = {}, a = {}; r[fk()] = rolled; a[fk()] = ack; LSset("j-roll", r); LSset("j-ack", a); }
     function send(m) { if (me.preview) return; m.sid = me.sid; if (net) net.send(m); }
     var tfp = window.TFUI.player({ h: h, LSget: LSget, LSset: LSset, send: send, me: me });
-    function hello() { send({ t: "join", nom: me.nom, table: me.table, av: me.av || null }); }
+    function hello() { send({ t: "join", nom: me.nom, table: me.table, av: me.av || null, fam: me.fam || "", pre: me.pre || "" }); }
     function onmsg(m) {
       if (m.t === "err") { try { localStorage.removeItem(MK); } catch (e) {} mount(h("h1", {}, "Rejoindre la partie"), h("div", { class: "warn" }, m.msg), h("p", {}, h("a", { href: "#/j" }, "← Réessayer"))); stopAll(); return; }
-      if (m.t === "newgame") { try { LSset("j-pseudo", { nom: me.nom, av: me.av || (LSget("j-pseudo") || {}).av || null }); localStorage.removeItem(MK); ["j-pa", "j-roll", "j-ack", "j-repq"].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).filter(function (k) { return /^tf-p-/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} stopAll(); return joinPage(); }
+      if (m.t === "newgame") { try { LSset("j-pseudo", { nom: me.nom, av: me.av || (LSget("j-pseudo") || {}).av || null, fam: me.fam || "", pre: me.pre || "" }); localStorage.removeItem(MK); ["j-pa", "j-roll", "j-ack", "j-repq"].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).filter(function (k) { return /^tf-p-/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} stopAll(); return joinPage(); }
       if (tfp.onmsg(m)) return;
       if (m.t !== "snap") return;
       try { var rq = LSget("j-repq") || []; if (rq.length) { LSset("j-repq", []); rq.forEach(function (x) { send(x); }); } } catch (e) {}
@@ -177,7 +177,7 @@
     onLeave(stopAll);
     var snapAt = Date.now(), clockEl = h("span", {}), dualAt = 0, rejAt = 0, dualEl = h("div", { class: "warn", style: "display:none" }, "Deux tours de contrôle répondent à ce code. Fermez la tour ou le mode test ouvert dans un autre onglet de cet appareil : seule la tour de l'enseignant doit rester ouverte."), readT = {};
     function dualShow() { dualEl.style.display = Date.now() - dualAt < 15000 ? "block" : "none"; }
-    function clockTick() { if (!snap) return; var left = snap.end - (Date.now() + (snap.now - snapAt)); clockEl.textContent = snap.status === "play" ? mmss(left) : snap.status === "ended" ? "terminée" : "—"; clockEl.style.color = snap.status === "play" && left < 120000 ? "#E4572E" : ""; }
+    function clockTick() { if (!snap) return; var left = snap.end - (Date.now() + (snap.now - snapAt)); clockEl.textContent = snap.status === "play" ? mmss(left) : snap.status === "ended" ? "terminée" : "—"; clockEl.style.color = snap.status === "play" && left < 120000 ? "#B34700" : ""; }
     function onlink(ok) { linkOk = ok; info.textContent = ok ? "● Connecté à l'enseignant" : "○ Hors ligne : la partie reprendra à la reconnexion"; info.className = ok ? "meta" : "warn"; }
     net = clientNet(me.code, function () { return me.sid; }, onmsg, onlink, hello, !!me.local);
     setTimeout(hello, 400);
@@ -404,7 +404,7 @@
       var imgData = "", imgIn = h("input", { type: "file", accept: "image/*", style: "margin:6px 0" }), imgSt = h("p", { class: "meta" }, "Capture d'écran ou photo (facultatif)");
       imgIn.onchange = function () { imgData = ""; if (!imgIn.files || !imgIn.files[0]) { imgSt.textContent = "Capture d'écran ou photo (facultatif)"; return; } imgSt.textContent = "Préparation de l'image…"; shrinkImage(imgIn.files[0], function (d) { imgData = d; imgSt.textContent = d ? "Image prête (" + Math.round(d.length / 1000) + " ko)." : "Image non utilisable : le message partira sans image."; }); };
       var cur = snap && snap.table && snap.table.cur ? snap.table.cur : null;
-      box.appendChild(h("h2", {}, "Signaler un problème ou proposer une idée")); box.appendChild(h("p", { class: "meta" }, "Le message part à l'enseignant avec votre prénom, votre table et la Question en cours. Il sera relu et approuvé avant toute modification.")); box.appendChild(h("label", {}, "Ça concerne : "));  box.appendChild(scope); box.appendChild(pg); box.appendChild(kind); box.appendChild(tx); box.appendChild(imgIn); box.appendChild(imgSt); box.appendChild(st);
+      box.appendChild(h("h2", {}, "Signaler un problème ou proposer une idée")); box.appendChild(h("p", { class: "meta" }, "Le message part à l'enseignant avec votre pseudo, votre table et la Question en cours. Il sera relu et approuvé avant toute modification.")); box.appendChild(h("label", {}, "Ça concerne : "));  box.appendChild(scope); box.appendChild(pg); box.appendChild(kind); box.appendChild(tx); box.appendChild(imgIn); box.appendChild(imgSt); box.appendChild(st);
       box.appendChild(h("button", { class: "ok", onclick: function () {
         if (!tx.value.trim()) { st.className = "warn"; st.textContent = "Écrivez quelques mots."; return; }
         var m = { t: "report", kind: kind.value, txt: tx.value.trim(), jeu: cur ? cur.jeu : (snap && snap.here ? String(snap.here) : ""), scope: scope.value, page: pg.value.trim(), img: imgData, qid: me.sid + ":" + Date.now() };
@@ -494,7 +494,7 @@
       body.appendChild(box);
     }
     mount(aideBar(), h("h1", {}, "5 · La route de l'état de l'art"), head, wordsEl, board, body,
-      h("p", {}, h("a", { href: "#/plateau/regles" }, "Règles"), "  ·  ", h("a", { href: "#", onclick: function (e) { e.preventDefault(); reportModal(); } }, "⚠ Signaler un problème"), "  ·  ", h("a", { href: "#", onclick: function (e) { e.preventDefault(); if (confirm("Quitter la partie ? Vous reviendrez au formulaire d'inscription. Vos points sont conservés si vous rejoignez la même table avec le même prénom.")) { send({ t: "leave" }); try { localStorage.removeItem(MK); } catch (x) {} setTimeout(function () { stopAll(); if (/^#\/j$/.test(location.hash)) joinPage(); else location.hash = "#/j"; }, 150); } } }, "Quitter la partie")));
+      h("p", {}, h("a", { href: "#/plateau/regles" }, "Règles"), "  ·  ", h("a", { href: "#", onclick: function (e) { e.preventDefault(); reportModal(); } }, "⚠ Signaler un problème"), "  ·  ", h("a", { href: "#", onclick: function (e) { e.preventDefault(); if (confirm("Quitter la partie ? Vous reviendrez au formulaire d'inscription. Vos points sont conservés si vous rejoignez la même table avec le même pseudo.")) { send({ t: "leave" }); try { localStorage.removeItem(MK); } catch (x) {} setTimeout(function () { stopAll(); if (/^#\/j$/.test(location.hash)) joinPage(); else location.hash = "#/j"; }, 150); } } }, "Quitter la partie")));
     body.appendChild(h("p", { class: "meta" }, "Connexion…"));
   }
 
@@ -543,7 +543,7 @@
     function onmsg(m, conn) {
       if (!m || !m.sid) return; var t = now(), sid = m.sid;
       if (m.t === "join") {
-        var r = C.join(G, { sid: sid, nom: m.nom, table: m.table, av: m.av }, t);
+        var r = C.join(G, { sid: sid, nom: m.nom, table: m.table, av: m.av, fam: m.fam, pre: m.pre }, t);
         if (!r.ok) { if (net) net.send(sid, { t: "err", msg: r.err }); return; }
         if (r.player.sid !== sid) { link[sid] = r.player.sid; if (net) net.bind(r.player.sid, sid); }
         if (net) net.send(sid, snapT(r.player.sid, t)); dirty = true; return;
@@ -556,7 +556,7 @@
     }
     function nouvellePartie() {
       var nrp = (G.reports || []).filter(function (r) { return (r.status || (r.done ? "traite" : "a_approuver")) === "a_approuver"; }).length;
-      if (!confirm((nrp ? "▲ " + nrp + " signalement(s) à approuver seront effacés : faites d'abord la revue (onglet Signalements).\n\n" : "") + "Nouvelle partie : tous les écrans sont remis à zéro. Les joueurs reviennent à l'écran d'accueil (leur pseudo et leur avatar sont conservés) et leurs réponses locales sont effacées.\n\nContinuer ?")) return;
+      if (!confirm((nrp ? "▲ " + nrp + " signalement(s) à approuver seront effacés : faites d'abord la revue (onglet Signalements).\n\n" : "") + "Nouvelle partie : tous les écrans et tous les résultats sont remis à zéro. Exportez d'abord les résultats si vous voulez les garder. Les joueurs reviennent à l'écran d'accueil (leur pseudo et leur avatar sont conservés) et leurs réponses locales sont effacées.\n\nContinuer ?")) return;
       if (tft && !tft.resetAll()) return;
       Object.keys(G.players).forEach(function (s) { if (!G.players[s].sim && net) net.send(s, { t: "newgame" }); });
       var g2 = C.newGame({ code: G.code, jeux: [Object.keys(D.jeux)[0]] }); Object.keys(G).forEach(function (k) { delete G[k]; }); Object.assign(G, g2); link = {}; rows = {}; save(); dirty = true; refresh();
@@ -576,8 +576,8 @@
       if (kind === "JEU" && /^10[1-5]$/.test(String(k))) { C.setWq(G, k - 100); dirty = true; pp.note = "Nuage de mots ouvert : question n° " + (k - 100) + " (diapositive " + slide + ")."; return refresh(); }
       if (kind === "TEST") { pp.note = "Signal de test reçu : la liaison fonctionne."; return refresh(); }
       if (kind !== "JEU" || !D.jeux[k] || ppt.mode === "off") return refresh();
-      if (k === G.jeux[0]) { pp.pend = null; pp.note = "Diapositive de la Question " + k + " : déjà ouvert."; return refresh(); }
-      if (ppt.mode === "auto" && jeuIx(k) > jeuIx(G.jeux[0])) return openJeu(k, "Question " + k + " ouvert par le PowerPoint (diapositive " + slide + ").");
+      if (k === G.jeux[0]) { pp.pend = null; pp.note = "Diapositive de la Question " + k + " : déjà ouverte."; return refresh(); }
+      if (ppt.mode === "auto" && jeuIx(k) > jeuIx(G.jeux[0])) return openJeu(k, "Question " + k + " ouverte par le PowerPoint (diapositive " + slide + ").");
       pp.pend = k; pp.note = jeuIx(k) < jeuIx(G.jeux[0]) ? "Retour en arrière : la Question " + k + " n'est pas relancé automatiquement." : "Le PowerPoint est sur la Question " + k + "."; refresh();
     }
     function st() { pp.st = ppt.mode === "off" ? "off" : (pp.rl === "ok" || pp.nt === "ok") ? "ok" : (pp.rl === "err" && pp.nt === "err") ? "err" : "…"; }
@@ -691,7 +691,7 @@
       if (view === "proj") ctr.appendChild(h("button", { class: "sec", onclick: function () { try { document.documentElement.requestFullscreen(); } catch (e) {} } }, "Plein écran"));
       var jk = Object.keys(D.jeux), ji = jk.indexOf(G.jeux[0]), cn = C.counts(G, G.jeux[0]);
       ctr.appendChild(h("button", { class: "sec", disabled: ji <= 0 ? "disabled" : null, onclick: function () { if (confirm("Revenir à la Question " + jk[ji - 1] + " ? Toutes les tables reviennent sur cette Question.")) { C.nextJeu(G, -1, now()); dirty = true; refresh(); } } }, "◀ Question précédente"));
-      ctr.appendChild(h("button", { disabled: ji >= jk.length - 1 ? "disabled" : null, onclick: function () { if (confirm("Ouvrir la Question " + jk[ji + 1] + " ?" + unfinishedTxt() + " Toutes les tables passent sur cette Question. Une table au milieu d'une carte la termine d'abord. Une Question non joué est sauté : ni point, ni pénalité.")) { C.nextJeu(G, 1, now()); dirty = true; refresh(); } } }, "Ouvrir la Question " + (ji < jk.length - 1 ? jk[ji + 1] : "") + " ▶"));
+      ctr.appendChild(h("button", { disabled: ji >= jk.length - 1 ? "disabled" : null, onclick: function () { if (confirm("Ouvrir la Question " + jk[ji + 1] + " ?" + unfinishedTxt() + " Toutes les tables passent sur cette Question. Une table au milieu d'une carte la termine d'abord. Une Question non jouée est sautée : ni point, ni pénalité.")) { C.nextJeu(G, 1, now()); dirty = true; refresh(); } } }, "Ouvrir la Question " + (ji < jk.length - 1 ? jk[ji + 1] : "") + " ▶"));
       if (!viewer) { var nOpen = Object.keys(G.tables).filter(function (t) { return G.tables[t].cur; }).length;
         if (nOpen && ji < jk.length - 1) ctr.appendChild(h("button", { class: "r", title: "Clôt les cartes en cours (réponses non validées = 0 point) et envoie toutes les tables à la Question suivante", onclick: function () { if (confirm("Forcer le passage à la Question " + jk[ji + 1] + " ?\n" + nOpen + " table(s) ont une carte en cours : les réponses non validées comptent 0 point, puis toutes les tables passent à la Question " + jk[ji + 1] + ".")) { C.forceJeu(G, jk[ji + 1], now()); dirty = true; refresh(); } } }, "⏭ Forcer le passage (" + nOpen + " carte" + (nOpen > 1 ? "s" : "") + " en cours)"));
         var gsel = h("select", { style: "width:auto;display:inline-block;padding:6px", title: "Aller directement à une Question" }, jk.map(function (k) { var o = h("option", { value: k }, "Question " + k); if (k === G.jeux[0]) o.selected = true; return o; }));
@@ -747,7 +747,7 @@
       });
       /* panneau latéral */
       sideEl.innerHTML = "";
-      sideEl.appendChild(h("div", { class: "jx-qr" }, h("div", {}, h("b", {}, "Connexion perdue ? Rouvrez le lien sur le PC"), h("small", {}, "même prénom, même table · code " + G.code), joinLink()), h("figure", { class: "jx-qrfig" }, h("img", { src: "qr-j.svg", alt: "QR de connexion" }), h("figcaption", {}, "▲ Secours téléphone"))));
+      sideEl.appendChild(h("div", { class: "jx-qr" }, h("div", {}, h("b", {}, "Connexion perdue ? Rouvrez le lien sur le PC"), h("small", {}, "même pseudo, même table · code " + G.code), joinLink()), h("figure", { class: "jx-qrfig" }, h("img", { src: "qr-j.svg", alt: "QR de connexion" }), h("figcaption", {}, "▲ Secours téléphone"))));
       var LV = { "Débutant": "#FF8A3D", "Confirmé": "#F0E442", "Expert": "#56B4E9" };
       var rkT = S.tables.slice().sort(function (a, b) { return b.tscore - a.tscore || b.pos - a.pos; }), mxT = Math.max.apply(null, [1].concat(rkT.map(function (x) { return x.tscore; })));
       sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Classement des tables"), rkT.map(function (x, i) { return h("div", { style: "display:flex;align-items:center;gap:8px;margin:6px 0" }, h("b", { style: "width:36px" }, "#" + (i + 1)), h("span", { style: "width:34px" }, h("b", {}, x.id)), h("div", { style: "flex:1;height:18px;background:#E6ECF5;border:1px solid #8A93A8;border-radius:9px;overflow:hidden" }, h("div", { style: "height:100%;width:" + Math.round(100 * x.tscore / mxT) + "%;background:#56B4E9" })), h("span", { style: "min-width:90px;text-align:right" }, x.tscore + " pt · case " + x.pos)); }),
@@ -764,7 +764,7 @@
         return h("p", { class: "meta" }, o.nom + " : " + hn + " ouverture(s) d'aide" + (bn ? " · " + bn + " signalement(s)" : "") + (S.toolOff[o.id] ? " · DÉSACTIVÉ " : " "), S.toolOff[o.id] ? h("button", { class: "sec jx-mini", onclick: function () { C.setTool(G, o.id, false); dirty = true; refresh(); } }, "Réactiver") : null); })),
         h("a", { href: "#/outils-test", target: "_blank", class: "btn sec", style: "text-decoration:none;display:inline-block;margin-top:4px" }, "Test des outils")));
       var ck = Object.keys(S.crit).sort(function (a, b) { return S.crit[a].ok / S.crit[a].n - S.crit[b].ok / S.crit[b].n; });
-      sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Réussite par critère"), ck.length ? ck.map(function (k) { var r = S.crit[k].ok / S.crit[k].n; return h("div", { class: "jx-bar" }, h("span", {}, k), h("div", {}, h("u", { style: "width:" + Math.round(r * 100) + "%;background:" + (r < .4 ? "#E4572E" : r < .7 ? "#E9A400" : "#2E9E6B") })), h("b", {}, pct(r))); }) : h("p", { class: "meta" }, "Dès la première carte corrigée.")));
+      sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Réussite par critère"), ck.length ? ck.map(function (k) { var r = S.crit[k].ok / S.crit[k].n; return h("div", { class: "jx-bar" }, h("span", {}, k), h("div", {}, h("u", { style: "width:" + Math.round(r * 100) + "%;background:" + (r < .4 ? "#FF8A3D" : r < .7 ? "#F0E442" : "#56B4E9") })), h("b", {}, pct(r))); }) : h("p", { class: "meta" }, "Dès la première carte corrigée.")));
       sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Points gagnés par carte"), h("div", { class: "jx-dist" }, S.dist.map(function (n, i) { var tot = S.dist.reduce(function (a, b) { return a + b; }, 0) || 1; return h("div", {}, h("u", { style: "height:" + Math.round(n / tot * 70) + "px" }), h("b", {}, String(i)), h("small", {}, String(n))); }))));
       sideEl.appendChild(h("div", { class: "jx-card" }, h("h3", {}, "Alertes"), S.alerts.length ? S.alerts.slice(0, 6).map(function (a) { return h("p", { class: "jx-al" }, "⚠ " + a.txt, a.k === "tool" ? h("button", { class: "r jx-mini", onclick: function () { C.setTool(G, a.tool, true); dirty = true; refresh(); } }, "Désactiver cet outil") : null); }) : h("p", { class: "meta" }, "Rien à signaler.")));
       /* onglets enseignant */
@@ -816,7 +816,7 @@
         var groups = {}, order = []; rl.slice().reverse().forEach(function (r) { var k = (r.scope || "jeu") + "|" + (r.jeu || "") + "|" + (r.page || "") + "|" + norm(r.txt); if (!groups[k]) { groups[k] = { first: r, all: [] }; order.push(k); } groups[k].all.push(r); });
         var setSt = function (g, v) { g.all.forEach(function (r) { r.status = v; r.done = v === "traite" || v === "rejete"; }); dirty = true; lastSig = ""; refresh(); };
         var cpHost = h("div", {}), exportTxt = function () { var l = ["# Signalements approuvés (lot du " + new Date().toLocaleDateString("fr-FR") + ")", ""]; order.forEach(function (k) { var g = groups[k], r = g.first; if (stOf(r) !== "approuve") return; l.push("- [" + (r.gen ? "À GÉNÉRALISER À TOUTES LES QUESTIONS" : "Propre à son périmètre") + "] Périmètre : " + (SC_R[r.scope || "jeu"]) + (r.jeu ? " · Question " + r.jeu : "") + (r.page ? " · page " + r.page : "") + " · Type : " + r.kind + " · Signalé par " + g.all.map(function (x) { return x.nom + " (" + x.table + ")"; }).join(", ") + " : " + r.txt + (r.img ? " [image jointe : à voir dans la tour]" : "")); }); return l.join("\n"); };
-        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Backlog des signalements (" + order.filter(function (k) { return stOf(groups[k].first) === "a_approuver"; }).length + " à approuver)"), h("p", { class: "meta" }, "Envoyés depuis le bouton « Signaler » de l'écran joueur avec le prénom, la table, la Question et le périmètre. Les messages identiques sont regroupés. Revue en fin de séance : « Approuver » ou « Rejeter », case « À toutes les Questions » si la remarque dépasse la Question concerné, puis « Copier le lot approuvé » pour lancer les mises à jour (PDF, application, support, contexte du projet)."),
+        detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Backlog des signalements (" + order.filter(function (k) { return stOf(groups[k].first) === "a_approuver"; }).length + " à approuver)"), h("p", { class: "meta" }, "Envoyés depuis le bouton « Signaler » de l'écran joueur avec le pseudo, la table, la Question et le périmètre. Les messages identiques sont regroupés. Revue en fin de séance : « Approuver » ou « Rejeter », case « À toutes les Questions » si la remarque dépasse la Question concernée, puis « Copier le lot approuvé » pour lancer les mises à jour (PDF, application, support, contexte du projet)."),
           h("button", { class: "sec", onclick: function () { copyOut(exportTxt(), this, cpHost); } }, "Copier le lot approuvé"), " ",
           h("button", { class: "sec", onclick: function () { dl("signalements-approuves-" + G.code + ".txt", exportTxt()); } }, "Télécharger le lot approuvé (.txt)"), " ",
           h("button", { class: "sec", onclick: function () { var tx = rl.map(function (r) { return hh(r.at) + " · " + r.table + " " + r.nom + " · " + (SC_R[r.scope || "jeu"]) + " " + (r.jeu || "?") + (r.page ? " p." + r.page : "") + " · " + r.kind + " · " + r.txt + " [" + ST_R[stOf(r)] + (r.gen ? ", toutes les Questions" : "") + "]" + (r.img ? " [image jointe]" : ""); }).join("\n"); copyOut(tx, this, cpHost); } }, "Copier tout"), " ", h("button", { class: "sec", onclick: function () { var tx = rl.map(function (r) { return hh(r.at) + " · " + r.table + " " + r.nom + " · " + (SC_R[r.scope || "jeu"]) + " " + (r.jeu || "?") + (r.page ? " p." + r.page : "") + " · " + r.kind + " · " + r.txt + " [" + ST_R[stOf(r)] + (r.gen ? ", toutes les Questions" : "") + "]" + (r.img ? " [image jointe]" : ""); }).join("\n"); dl("signalements-" + G.code + ".txt", tx); } }, "Télécharger tout (.txt)"), cpHost,
@@ -848,7 +848,7 @@
         var jsel = h("select", { style: "max-width:420px" }, Object.keys(D.jeux).map(function (k) { var o = h("option", { value: k }, k + " · " + D.jeux[k].titre); if (k === G.jeux[0]) o.selected = true; return o; }));
         var key = h("input", { value: ppt.topic, style: "max-width:320px" });
         detEl.appendChild(h("div", { class: "card" }, h("h2", {}, "Liaison PowerPoint"),
-          h("p", {}, "Quand vous arrivez, en diaporama, sur la diapositive d'énoncé d'une Question, la tour ouvre cette Question et place toutes les tables dessus : les écrans des joueurs affichent sa fiche, cette vue et la vue projetée le suivent. Une table au milieu d'une carte la termine d'abord. Une Question non joué est sauté : ni point, ni pénalité. Les diapositives d'énoncé des 45 Questions et les 4 questions du nuage de mots portent une étiquette invisible (ROUTE_JEU) : rien à modifier jeu par jeu."),
+          h("p", {}, "Quand vous arrivez, en diaporama, sur la diapositive d'énoncé d'une Question, la tour ouvre cette Question et place toutes les tables dessus : les écrans des joueurs affichent sa fiche, cette vue et la vue projetée le suivent. Une table au milieu d'une carte la termine d'abord. Une Question non jouée est sautée : ni point, ni pénalité. Les diapositives d'énoncé des 45 Questions et les 4 questions du nuage de mots portent une étiquette invisible (ROUTE_JEU) : rien à modifier jeu par jeu."),
           h("p", {}, h("b", {}, "État : "), ({ ok: "la tour écoute (relais Cloudflare : " + (pp.rl === "ok" ? "joignable" : "indisponible") + " · secours ntfy : " + (pp.nt === "ok" ? "joignable" : "indisponible") + ").", err: "relais et secours injoignables (réseau ou pare-feu). Utilisez le secours manuel ci-dessous.", off: "liaison désactivée." }[pp.st] || "connexion en cours…"), pp.last ? " Dernier signal : " + (pp.last.kind === "TEST" ? "test" : (/^10[1-4]$/.test(pp.last.jeu) ? "nuage de mots, question " + (pp.last.jeu - 100) : "Question " + pp.last.jeu) + ", diapositive " + pp.last.slide) + " à " + new Date(pp.last.at).toLocaleTimeString("fr-FR") + "." : " Aucun signal reçu pour l'instant."),
           h("p", {}, h("b", {}, "Mode : "), modeSel), h("p", { class: "meta" }, "Retour en arrière : revenir sur la diapositive d'une Question déjà passé ne le relance pas ; un bouton « Ouvrir la Question n » apparaît en haut de la tour.")));
         detEl.appendChild(h("div", { class: "card" }, h("h3", {}, "Secours manuel (Mac, macros bloquées, relais indisponible)"), h("p", {}, "Je suis à la Question n° ", jsel, " ", h("button", { onclick: function () { openJeu(jsel.value, "Question " + jsel.value + " ouvert à la main."); } }, "Ouvrir cette Question"))));
@@ -966,7 +966,7 @@
     function push() { Object.keys(G.players).forEach(function (s) { var m = C.snapshot(G, s, now()); if (m && net) net.send(s, m); }); }
     function onmsg(m) {
       if (!m || !m.sid) return; var t = now(), sid = m.sid;
-      if (m.t === "join") { var r = C.join(G, { sid: sid, nom: m.nom, table: m.table }, t); if (!r.ok) { if (net) net.send(sid, { t: "err", msg: r.err }); return; } if (r.player.sid !== sid) { link[sid] = r.player.sid; if (net) net.bind(r.player.sid, sid); } if (net) net.send(sid, C.snapshot(G, r.player.sid, t)); dirty = true; return; }
+      if (m.t === "join") { var r = C.join(G, { sid: sid, nom: m.nom, table: m.table, fam: m.fam, pre: m.pre }, t); if (!r.ok) { if (net) net.send(sid, { t: "err", msg: r.err }); return; } if (r.player.sid !== sid) { link[sid] = r.player.sid; if (net) net.bind(r.player.sid, sid); } if (net) net.send(sid, C.snapshot(G, r.player.sid, t)); dirty = true; return; }
       var real = link[sid] || sid, pl = G.players[real]; if (!pl) return; pl.last = t;
       if (m.t === "leave") { C.leave(G, real, true); dirty = true; return; }
       C.act(G, real, m, t); if (net) net.send(sid, C.snapshot(G, real, t)); dirty = true;

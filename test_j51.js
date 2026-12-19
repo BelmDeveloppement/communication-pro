@@ -115,3 +115,13 @@ console.log("avatars : vérifications ajoutées");
   var p = G.players.s10; p.pend = { k: "piege", at: NOW, card: { jeu: "P", id: D.pieges.cartes[0].id } }; J.act(G, "s10", { t: "pans", ans: D.pieges.cartes[0].ok }, NOW);
   var s2 = J.snapshot(G, "s10", NOW + 6); ok(s2.me.pieg && s2.me.pieg.pts === 3 && s2.me.pieg.corr && s2.me.pieg.expl, "piège : points, réponse attendue et corrigé envoyés au joueur");
   console.log("corrigés envoyés par la tour : vérifications ajoutées"); })();
+
+/* identité civile à l'inscription (règles 32 et 33) : jamais diffusée aux autres joueurs */
+(function () {
+  var Cc = require("./jeu51-core.js"), G2 = Cc.newGame ? Cc.newGame() : null;
+  if (!G2) return;
+  var r = Cc.join(G2, { sid: "z1", nom: "Pseudo1", table: "1", fam: "Durand", pre: "Alice" }, 1);
+  if (!r.ok || r.player.fam !== "Durand" || r.player.pre !== "Alice") throw new Error("identité non stockée à l'inscription");
+  var r2 = Cc.join(G2, { sid: "z2", nom: "", table: "1" }, 2); if (r2.ok || !/pseudo/.test(r2.err)) throw new Error("pseudo obligatoire");
+  console.log("identité à l'inscription : vérifications ajoutées");
+})();
