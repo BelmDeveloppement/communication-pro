@@ -46,15 +46,16 @@
   function join(G, o, now) {
     settle(G);
     var t = tid(o.table); if (!t) return { ok: false, err: "Table inconnue : choisissez une table de 1 à " + MAXT + "." };
-    var nom = String(o.nom || "").trim().slice(0, 18); if (!nom) return { ok: false, err: "Saisissez votre prénom." };
+    var nom = String(o.nom || "").trim().slice(0, 18); if (!nom) return { ok: false, err: "Saisissez votre pseudo." };
+    var fam = String(o.fam || "").trim().slice(0, 40), pre = String(o.pre || "").trim().slice(0, 40);
     var T = tableOf(G, t), p = G.players[o.sid];
-    if (p && p.table === t) { p.last = now; if (!p.av && avOk(o.av)) p.av = o.av; return { ok: true, player: p }; }
+    if (p && p.table === t) { p.last = now; if (!p.av && avOk(o.av)) p.av = o.av; if (fam && pre) { p.fam = fam; p.pre = pre; } return { ok: true, player: p }; }
     var same = T.players.map(function (s) { return G.players[s]; }).filter(function (q) { return q.nom.toLowerCase() === nom.toLowerCase(); })[0];
-    if (same) { same.last = now; if (avOk(o.av)) same.av = o.av; return { ok: true, player: same, rebound: true }; }
+    if (same) { same.last = now; if (avOk(o.av)) same.av = o.av; if (fam && pre) { same.fam = fam; same.pre = pre; } return { ok: true, player: same, rebound: true }; }
     if (T.players.length >= MAXP) return { ok: false, err: "La table " + t + " est complète (" + MAXP + " joueurs)." };
     var used = T.players.map(function (s) { return G.players[s].ci; }), ci = 0; while (used.indexOf(ci) >= 0) ci++;
     p = { sid: o.sid, nom: nom, table: t, ci: ci, col: COLORS[ci], pos: T.pos, score: 0, zp: {}, zn: {}, done: T.done, last: now, joined: now, res: [], sim: !!o.sim, tools: {}, bets: 0, betsWon: 0, duelW: 0, duelL: 0, revN: 0, revOk: 0, trapN: 0, trapOk: 0, pend: null, notes: [], skip: JSON.parse(JSON.stringify(T.skip || {})), read: { common: false, jeux: {} } };
-    p.av = avOk(o.av); G.players[p.sid] = p; T.players.push(p.sid); return { ok: true, player: p };
+    p.av = avOk(o.av); if (fam && pre) { p.fam = fam; p.pre = pre; } G.players[p.sid] = p; T.players.push(p.sid); return { ok: true, player: p };
   }
   function settle(G) { Object.keys(G.tables).forEach(function (t) { var T = G.tables[t]; if (T.pos === 0 && G.status === "play") { if (!moveTable(G, T, G.jeux[0], 0)) { T.pos = 1; T.players.forEach(function (s) { G.players[s].pos = 1; }); } delete T.jumped; } }); }
   /* Une partie n'est pas chronométrée : elle dure jusqu'à ce que l'enseignant la termine, et peut être rouverte. */

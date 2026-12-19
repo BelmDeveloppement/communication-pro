@@ -1,5 +1,5 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. */
-:root{--m:#1F2A5C;--b:#3B6FD8;--g:#2E9E6B;--o:#E9A400;--r:#E4572E;--l:#DCEBFA;--bg:#F3F5F9;--t:#1b1b1b}
+:root{--m:#1F2A5C;--b:#3B6FD8;--g:#0B6FA4;--o:#E9A400;--r:#B34700;--l:#DCEBFA;--bg:#F3F5F9;--t:#1b1b1b}
 *{box-sizing:border-box}body{margin:0;font-family:Calibri,Carlito,Arial,sans-serif;background:#fff;color:var(--t);line-height:1.45}
 header{background:var(--m);padding:12px 16px}.brand{color:#fff;text-decoration:none;font-weight:700;font-size:18px}.brand span{color:#B9C4E8;font-weight:400}
 main{max-width:980px;margin:0 auto;padding:16px}footer{font-size:12px;color:#5B6478;text-align:center;padding:16px}
@@ -11,7 +11,7 @@ button,.btn{background:var(--b);color:#fff;border:0;border-radius:8px;padding:10
 .timer{font-size:44px;font-weight:700;color:var(--m);font-variant-numeric:tabular-nums}.corr{background:var(--l);border-radius:10px;padding:12px 14px;margin:10px 0}
 table{border-collapse:collapse;width:100%;margin:8px 0;background:#fff}th{background:var(--m);color:#fff;text-align:left;padding:6px 8px}td{padding:6px 8px;border-bottom:1px solid #dde3ee;vertical-align:top}td:first-child{font-weight:700}
 textarea,input,select{font:inherit;width:100%;padding:8px;border:1px solid #b9c4e8;border-radius:8px}textarea{min-height:110px}.pre{white-space:pre-wrap}
-.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--t);border:2px solid #b9c4e8;margin:8px 0;padding:12px}.opt.sel{border-color:var(--b);background:var(--l)}.opt.good{border-color:var(--g);background:#dff3e8}.opt.bad{border-color:var(--r)}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--t);border:2px solid #b9c4e8;margin:8px 0;padding:12px}.opt.sel{border-color:var(--b);background:var(--l)}.opt.good{border-color:var(--g);background:#E3F2FB}.opt.bad{border-color:var(--r);background:#FFE8D6}
 .team{display:inline-block;border-radius:20px;padding:4px 12px;color:#fff;font-weight:700;margin:3px}.code{font-size:56px;letter-spacing:8px;font-weight:700;color:var(--m)}
 .big{font-size:22px}.warn{background:#FFF3D6;border-left:6px solid var(--o);padding:8px 12px;border-radius:6px}ol li,ul li{margin:4px 0}
 
@@ -20,7 +20,7 @@ textarea,input,select{font:inherit;width:100%;padding:8px;border:1px solid #b9c4
 .die2d.done{background:#E3F2FB;border-color:#56B4E9;color:#0B5E8E;transition:transform .25s ease-out}
 a.tile.r{border-color:#D6479B}
 /* ---- Plateau 5 : mode tables et joueurs (jeu 5.1) ---- */
-button.r{background:#E4572E}.jx-dot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;border:2px solid #fff;box-shadow:0 0 0 1px #8A93A8}
+button.r{background:#B34700}.jx-dot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;border:2px solid #fff;box-shadow:0 0 0 1px #8A93A8}
 .jx-chip{display:inline-flex;align-items:center;gap:5px;border:2px solid;border-radius:20px;padding:3px 10px;margin:3px 4px 3px 0;background:#fff;color:#1b1b1b;font-size:14px}.jx-chip i{width:12px;height:12px;border-radius:50%;display:inline-block}.jx-chip small{color:#5B6478}.jx-chip.off{opacity:.45}
 .jx-gauge{display:inline-block;width:46px;height:7px;background:#E3E8F2;border-radius:4px;overflow:hidden;margin-left:4px}.jx-gauge u{display:block;height:100%;transition:width .8s}
 .jx{max-width:1400px;margin:0 auto;padding:6px 10px}.jx-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}.jx-title{font-size:20px;color:var(--m)}.jx-title small{font-size:13px;color:#5B6478}.jx-code{background:var(--o);color:var(--m);padding:2px 10px;border-radius:6px;letter-spacing:3px}
@@ -37,7 +37,7 @@ body.jx-full header,body.jx-full footer{display:none}body.jx-full{background:#0E
 .jx-p{color:#fff;min-height:100vh;font-size:18px}.jx-p .jx-title,.jx-p .jx-clock,.jx-p .jx-tlab b,.jx-p .jx-sum b,.jx-p .jx-card h3{color:#fff}.jx-p .jx-title small,.jx-p .jx-clock small,.jx-p .jx-tlab small,.jx-p .jx-sum small,.jx-p .meta{color:#B9C4E8}
 .jx-p .jx-row,.jx-p .jx-card,.jx-p .jx-empty{background:#18224A}.jx-p .jx-empty{color:#fff}.jx-p .jx-empty img{background:#fff;padding:8px;border-radius:8px}.jx-p .jx-empty h2{color:#fff}.jx-p .jx-bar div{background:#0E1530}.jx-p .jx-al{color:#FFD08A}.jx-p .jx-track{height:54px}.jx-p .jx-pawn{width:32px;height:32px;line-height:26px}
 .jx-fab{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;gap:6px;background:rgba(255,255,255,.95);padding:8px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.3)}.jx-fab button{margin:0;font-size:17px;padding:12px 16px}
-.jx-link{font-size:22px;font-weight:700;color:var(--m);word-break:break-all;margin:.2em 0}.jx-link2{font-size:20px}.jx button.r{background:#E4572E}
+.jx-link{font-size:22px;font-weight:700;color:var(--m);word-break:break-all;margin:.2em 0}.jx-link2{font-size:20px}.jx button.r{background:#B34700}
 
 .jx-qr{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:12px;padding:10px 12px;margin:0 0 10px}.jx-qr img{width:150px;height:150px;background:#fff;padding:6px;border-radius:8px;flex:none}.jx-qr small{display:block;color:#5B6478}
 .jx-p .jx-qr{background:#18224A;color:#fff}.jx-p .jx-qr img{width:20vw;height:20vw;max-width:380px;max-height:380px}.jx-p .jx-qr small{color:#C8D2F0}.jx-p .jx-qr b{font-size:1.15em}
