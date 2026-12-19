@@ -162,7 +162,7 @@
     function hello() { send({ t: "join", nom: me.nom, table: me.table, av: me.av || null, fam: me.fam || "", pre: me.pre || "" }); }
     function onmsg(m) {
       if (m.t === "err") { try { localStorage.removeItem(MK); } catch (e) {} mount(h("h1", {}, "Rejoindre la partie"), h("div", { class: "warn" }, m.msg), h("p", {}, h("a", { href: "#/j" }, "← Réessayer"))); stopAll(); return; }
-      if (m.t === "newgame") { try { LSset("j-pseudo", { nom: me.nom, av: me.av || (LSget("j-pseudo") || {}).av || null }); localStorage.removeItem(MK); ["j-pa", "j-roll", "j-ack", "j-repq"].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).filter(function (k) { return /^tf-p-/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} stopAll(); return joinPage(); }
+      if (m.t === "newgame") { try { LSset("j-pseudo", { nom: me.nom, av: me.av || (LSget("j-pseudo") || {}).av || null, fam: me.fam || "", pre: me.pre || "" }); localStorage.removeItem(MK); ["j-pa", "j-roll", "j-ack", "j-repq"].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).filter(function (k) { return /^tf-p-/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} stopAll(); return joinPage(); }
       if (tfp.onmsg(m)) return;
       if (m.t !== "snap") return;
       try { var rq = LSget("j-repq") || []; if (rq.length) { LSset("j-repq", []); rq.forEach(function (x) { send(x); }); } } catch (e) {}
